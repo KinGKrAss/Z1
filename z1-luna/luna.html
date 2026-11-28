@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Luna | Z1</title>
+    <style>
+      :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+      body { min-height: 100vh; margin: 0; display: grid; place-items: center; background: #0b0b12; color: #eee; }
+      main { width: min(92vw, 480px); text-align: center; }
+      h1 { margin: 0 0 .25rem; }
+      #status { min-height: 1.5em; margin: 0 0 1rem; color: #b7b3ca; }
+      #stage { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 16px; background: #171622; }
+      #stage img, #stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      #video { display: none; }
+      button { margin: 1rem .35rem 0; padding: .75rem 1.25rem; border: 0; border-radius: 10px; background: #7c5cff; color: white; font: inherit; cursor: pointer; }
+      button:disabled { opacity: .5; cursor: wait; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Luna</h1>
+      <p id="status" role="status" aria-live="polite">Offline</p>
+      <div id="stage">
+        <img id="poster" src="assets/luna.png" alt="Luna" onerror="this.hidden = true">
+        <video id="video" autoplay playsinline></video>
+      </div>
+      <audio id="audio" autoplay></audio>
+      <button id="start" type="button">Luna starten</button>
+      <button id="stop" type="button" disabled>Beenden</button>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.umd.min.js"></script>
+    <script>
+      const byId = (id) => document.getElementById(id);
+      let room;
+      let sessionId;
+
+      function reset(message = 'Offline') {
+        room = undefined;
+        sessionId = undefined;
+        byId('video').srcObject = null;
+        byId('video').style.display = 'none';
+        byId('poster').style.display = 'block';
+        byId('start').disabled = false;
+        byId('stop').disabled = true;
+        byId('status').textContent = message;
+      }
+
+      async function start() {
+        byId('start').disabled = true;
+        byId('status').textContent = 'Verbinde …';
+        try {
+          const response = await fetch('/api/luna/session', { method: 'POST' });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'Sitzung konnte nicht gestartet werden.');
+          if (!window.LivekitClient) throw new Error('LiveKit konnte nicht geladen werden.');
+
+          sessionId = data.session_id;
+          room = new LivekitClient.Room();
+          room.on(LivekitClient.RoomEvent.TrackSubscribed, (track) => {
+            if (track.kind === 'video') {
+              track.attach(byId('video'));
+              byId('video').style.display = 'block';
+              byId('poster').style.display = 'none';
+            } else if (track.kind === 'audio') {
+              track.attach(byId('audio'));
+            }
+          });
+          room.on(LivekitClient.RoomEvent.Disconnected, () => reset());
+          await room.connect(data.livekit_url, data.livekit_client_token);
+          byId('status').textContent = 'Online';
+          byId('stop').disabled = false;
+        } catch (error) {
+          if (sessionId) {
+            fetch('/api/luna/stop', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ session_id: sessionId }),
+            }).catch(() => {});
+          }
+          if (room) await room.disconnect().catch(() => {});
+          reset(`Fehler: ${error.message}`);
+        }
+      }
+
+      async function stop() {
+        byId('stop').disabled = true;
+        try {
+          if (sessionId) {
+            const response = await fetch('/api/luna/stop', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ session_id: sessionId }),
+            });
+            if (!response.ok) throw new Error('LiveAvatar-Sitzung konnte nicht beendet werden.');
+          }
+          if (room) await room.disconnect();
+          reset();
+        } catch (error) {
+          byId('stop').disabled = false;
+          byId('status').textContent = `Fehler: ${error.message}`;
+        }
+      }
+
+      byId('start').addEventListener('click', start);
+      byId('stop').addEventListener('click', stop);
+    </script>
+  </body>
+</html>
