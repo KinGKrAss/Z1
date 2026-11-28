@@ -10,6 +10,7 @@ import { gatewayStatus, authorize, sealMessage, openMessage } from "../core/dipl
 import { handleGoBtcPayApi } from "./gobtcpay.mjs";
 import { handleZ1GitHubApi } from "./z1-github-api.mjs";
 import { handleWindparkAccountingApi } from "./z1-windpark-accounting.mjs";
+import { handleIbmOffersApi, Z1_MODULES_RESPONSE } from "./z1-ibm-offers-api.mjs";
 
 const port = Number(process.env.Z1_API_PORT ?? 3001);
 const host = process.env.Z1_API_HOST ?? "127.0.0.1";
@@ -63,6 +64,7 @@ function validateAssetDocument(relativePath, expectedAssetId) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
+  if (handleIbmOffersApi(req, res, url, { json })) return;
   if (await handleGoBtcPayApi(req, res, url, { json, readJson })) return;
   if (await handleSpeakApi(req, res, url, { json, readJson })) return;
   if (await handleZ1AgentApi(req, res, url, { json, readJson })) return;
@@ -73,7 +75,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && url.pathname === "/health") return json(res, 200, { status: "online", service: "z1-api", runtime: "node", node: process.version });
   if (req.method === "GET" && url.pathname === "/api/z1/peace-policy") return json(res, 200, PEACE_POLICY);
   if (req.method === "GET" && url.pathname === "/api/z1/status") return json(res, 200, await coreStatus());
-  if (req.method === "GET" && url.pathname === "/api/z1/modules") return json(res, 200, { modules: ["zoe", "gaia", "fortuna", "electra", "diplomatie", "ppt", "diplomatic-family-gateway", "gitta-asset-validation", "humanitarian-peace-policy", "z1-speak", "gobtcpay-pos"] });
+  if (req.method === "GET" && url.pathname === "/api/z1/modules") return json(res, 200, Z1_MODULES_RESPONSE);
   if (req.method === "GET" && url.pathname === "/api/z1/diplomatic-family/status") return json(res, 200, gatewayStatus());
   if (req.method === "POST" && url.pathname === "/api/z1/diplomatic-family/seal") {
     try {
