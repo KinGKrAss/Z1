@@ -12,7 +12,7 @@ own session.
    `LIVEAVATAR_API_KEY`, `LUNA_AVATAR_ID`, `LUNA_VOICE_ID`, and
    `LUNA_CONTEXT_ID` from your LiveAvatar account.
 3. Add Luna's approved portrait as `assets/luna.png`.
-4. Run `npm install` and `npm start`, then open `http://127.0.0.1:3000`.
+4. Run `npm install` and `npm start`, then open `http://127.0.0.1:3002`.
 
 The service defaults to listening on localhost. If you expose it beyond
 localhost, put it behind HTTPS and an authenticated reverse proxy. Do not

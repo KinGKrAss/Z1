@@ -110,7 +110,7 @@ app.post('/api/luna/stop', async (req, res) => {
 
 app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'luna.html')));
 
-const port = Number(process.env.PORT || 3000);
+const port = Number(process.env.PORT || 3002);
 const host = process.env.HOST || '127.0.0.1';
 app.listen(port, host, () => {
   console.log(`Z1 Luna listening on http://${host}:${port}`);
