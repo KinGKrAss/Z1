@@ -53,9 +53,9 @@
           const response = await fetch('/api/luna/session', { method: 'POST' });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || 'Sitzung konnte nicht gestartet werden.');
+          sessionId = data.session_id;
           if (!window.LivekitClient) throw new Error('LiveKit konnte nicht geladen werden.');
 
-          sessionId = data.session_id;
           room = new LivekitClient.Room();
           room.on(LivekitClient.RoomEvent.TrackSubscribed, (track) => {
             if (track.kind === 'video') {
