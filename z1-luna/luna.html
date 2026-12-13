@@ -34,16 +34,33 @@
       const byId = (id) => document.getElementById(id);
       let room;
       let sessionId;
+      let sessionIds = [];
+      let isStopping = false;
 
       function reset(message = 'Offline') {
         room = undefined;
-        sessionId = undefined;
+        sessionId = sessionIds[0];
         byId('video').srcObject = null;
         byId('video').style.display = 'none';
         byId('poster').style.display = 'block';
-        byId('start').disabled = false;
-        byId('stop').disabled = true;
+        byId('start').disabled = sessionIds.length > 0;
+        byId('stop').disabled = sessionIds.length === 0;
         byId('status').textContent = message;
+        isStopping = false;
+      }
+
+      async function restoreSessions() {
+        try {
+          const response = await fetch('/api/luna/sessions');
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'Gespeicherte Sitzungen konnten nicht geladen werden.');
+          sessionIds = data.sessions.map((session) => session.session_id);
+          if (sessionIds.length) {
+            reset(`Vorherige Sitzung(en) gefunden (${sessionIds.length}). Bitte beenden, bevor du neu startest.`);
+          }
+        } catch (error) {
+          byId('status').textContent = `Fehler beim Laden gespeicherter Sitzungen: ${error.message}`;
+        }
       }
 
       async function start() {
@@ -52,8 +69,11 @@
         try {
           const response = await fetch('/api/luna/session', { method: 'POST' });
           const data = await response.json();
+          if (data.session_id) {
+            sessionId = data.session_id;
+            if (!sessionIds.includes(sessionId)) sessionIds.push(sessionId);
+          }
           if (!response.ok) throw new Error(data.error || 'Sitzung konnte nicht gestartet werden.');
-          sessionId = data.session_id;
           if (!window.LivekitClient) throw new Error('LiveKit konnte nicht geladen werden.');
 
           room = new LivekitClient.Room();
@@ -66,44 +86,62 @@
               track.attach(byId('audio'));
             }
           });
-          room.on(LivekitClient.RoomEvent.Disconnected, () => reset());
+          room.on(LivekitClient.RoomEvent.Disconnected, () => {
+            if (!isStopping && sessionId) void stop();
+            else if (!isStopping) reset();
+          });
           await room.connect(data.livekit_url, data.livekit_client_token);
           byId('status').textContent = 'Online';
           byId('stop').disabled = false;
         } catch (error) {
+          let cleanupFailed = false;
           if (sessionId) {
-            fetch('/api/luna/stop', {
-              method: 'POST',
-              headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ session_id: sessionId }),
-            }).catch(() => {});
+            try {
+              const response = await fetch('/api/luna/stop', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ session_id: sessionId }),
+              });
+              if (response.ok) sessionIds = sessionIds.filter((id) => id !== sessionId);
+              else cleanupFailed = true;
+            } catch {
+              cleanupFailed = true;
+            }
           }
           if (room) await room.disconnect().catch(() => {});
-          reset(`Fehler: ${error.message}`);
+          reset(
+            cleanupFailed
+              ? `Fehler: ${error.message} Die Sitzung ist gespeichert und kann erneut beendet werden.`
+              : `Fehler: ${error.message}`
+          );
         }
       }
 
       async function stop() {
         byId('stop').disabled = true;
+        isStopping = true;
         try {
-          if (sessionId) {
+          const failedSessions = [];
+          for (const id of sessionIds) {
             const response = await fetch('/api/luna/stop', {
               method: 'POST',
               headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ session_id: sessionId }),
+              body: JSON.stringify({ session_id: id }),
             });
-            if (!response.ok) throw new Error('LiveAvatar-Sitzung konnte nicht beendet werden.');
+            if (!response.ok) failedSessions.push(id);
           }
+          sessionIds = failedSessions;
+          sessionId = sessionIds[0];
           if (room) await room.disconnect();
-          reset();
+          reset(failedSessions.length ? 'Einige Sitzungen konnten nicht beendet werden.' : 'Offline');
         } catch (error) {
-          byId('stop').disabled = false;
-          byId('status').textContent = `Fehler: ${error.message}`;
+          reset(`Fehler: ${error.message}`);
         }
       }
 
       byId('start').addEventListener('click', start);
       byId('stop').addEventListener('click', stop);
+      void restoreSessions();
     </script>
   </body>
 </html>

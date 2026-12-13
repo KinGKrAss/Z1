@@ -19,6 +19,11 @@ localhost, put it behind HTTPS and an authenticated reverse proxy. Do not
 commit `.env` or real credentials. `LIVEAVATAR_SANDBOX` defaults to `true`;
 set it to `false` only when ready for a production session.
 
+Active session IDs are stored outside the repository in
+`~/.local/share/z1-luna/sessions.json` (or `LUNA_SESSION_STORE_PATH`). After a
+server restart or browser refresh, Luna lists saved sessions so they can be
+stopped before starting another. Run `npm test` for the session lifecycle tests.
+
 Luna must already exist in LiveAvatar with the selected avatar, voice, and
 context IDs. The Gemini API key is not used by this integration; FULL-mode
 conversation behavior is configured in the selected LiveAvatar context.
