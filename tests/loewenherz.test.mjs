@@ -42,3 +42,10 @@ assert.equal(formatBillionenEuro(balance.totalBillionenEuro), "614,281 Billionen
 assert.equal(balance.skipped.length, 2);
 
 console.log("Löwenherz-Modul: alle Tests bestanden 🦁 n ❤️");
+
+import { kurzSchreiben } from "../modules/loewenherz/loewenherz.mjs";
+assert.equal(
+  kurzSchreiben("Erster Satz. Zweiter Satz. Dritter Satz. Vierter Satz.", 2),
+  "Erster Satz. Zweiter Satz.",
+);
+console.log("Kurz schreiben auf Deutsch: Test bestanden");

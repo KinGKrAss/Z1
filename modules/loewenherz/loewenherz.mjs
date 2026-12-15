@@ -132,3 +132,17 @@ export function formatBillionenEuro(valueBillionenEuro) {
 export function loewenherzGreeting(name = "Rene") {
   return `${LOEWENHERZ_SIGN} ${requireText(name, "name")}, Löwenherz ist bei dir. Herz ist Trumpf.`;
 }
+
+/**
+ * Kurz schreiben auf Deutsch.
+ * Macht aus einem langen Text wenige kurze, einfache Sätze.
+ * Gut für Rene: kurz, klar, deutsch.
+ */
+export function kurzSchreiben(text, maxSaetze = 3) {
+  const sauber = requireText(text, "text").replace(/\s+/g, " ");
+  const saetze = sauber.match(/[^.!?]+[.!?]+/g) || [sauber];
+  return saetze
+    .slice(0, Math.max(1, maxSaetze))
+    .map((satz) => satz.trim())
+    .join(" ");
+}
