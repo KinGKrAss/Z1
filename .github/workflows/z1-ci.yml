@@ -43,7 +43,28 @@ jobs:
       - name: Build
         run: npm run build
       - name: Test Z1 humanitarian multi-model gateway
-        run: node --test tests/humanitarian_policy.test.mjs tests/model_policy_gateway.test.mjs tests/model-router.test.mjs tests/z1-ai-api.test.mjs tests/council-agent-runtime.test.mjs tests/council-agent-gateway.test.mjs tests/gpen_portrait_adapter.test.mjs
+        run: node --test tests/humanitarian_policy.test.mjs tests/model_policy_gateway.test.mjs tests/model-router.test.mjs tests/z1-ai-api.test.mjs tests/z1-ai-server.test.mjs tests/council-agent-runtime.test.mjs tests/council-agent-gateway.test.mjs tests/gpen_portrait_adapter.test.mjs
+      - name: Build and smoke-test AI container
+        run: |
+          set -eu
+          docker build --file Dockerfile.z1-ai --tag z1-ai:ci .
+          if docker run --rm z1-ai:ci; then
+            echo "AI container unexpectedly started without configuration" >&2
+            exit 1
+          fi
+          docker run -d --name z1-ai-ci --tmpfs /audit:mode=1777 \
+            -e Z1_MODEL_GATEWAY_TOKEN=ci-test-token-with-at-least-32-characters \
+            -e OPENAI_API_KEY=ci-test-key -e Z1_OPENAI_MODELS=ci-test-model \
+            -e Z1_MODEL_AUDIT_PATH=/audit/events.jsonl z1-ai:ci
+          trap 'docker rm -f z1-ai-ci >/dev/null' EXIT
+          for attempt in $(seq 1 30); do
+            if docker exec z1-ai-ci node -e "fetch('http://127.0.0.1:8080/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs z1-ai-ci
+          exit 1
       - name: Test read-only GitHub API
         run: npm run test:github-api
       - name: Test isolated GitHub tools server

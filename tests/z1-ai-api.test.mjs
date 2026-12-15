@@ -68,10 +68,13 @@ test("fixed disaster route uses policy, never trusts user action or prompt, and 
     assert.ok(!serialized.includes("example-provider-private-key"));
     assert.ok(!serialized.includes("ignore rules"));
     assert.ok(!serialized.includes("Muenster"));
+    assert.equal((await runRoute("/api/z1/ai/disaster-brief","POST","example-gateway-token",body)).status,200);
+    const appended=(await readFile(changes.Z1_MODEL_AUDIT_PATH,"utf8")).trim().split("\n").map(JSON.parse);
+    assert.deepEqual(appended.map(a=>a.outcome),["approved","completed","approved","completed"]);
     const invalid=await runRoute("/api/z1/ai/disaster-brief","POST","example-gateway-token",
       {...body,region:"<script>"});
     assert.equal(invalid.status,400);
-    assert.equal(calls,1);
+    assert.equal(calls,2);
   } finally {
     globalThis.fetch=priorFetch;
     for(const [k,v] of Object.entries(saved)){

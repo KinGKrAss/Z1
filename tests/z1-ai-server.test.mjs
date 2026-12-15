@@ -30,7 +30,7 @@ test("deployment rejects missing or invalid configuration before listening", asy
   } finally { await rm(tmp, { recursive: true, force: true }); }
 });
 
-test("deployed server enforces the AI HTTP contract and persists audit", async () => {
+test("deployed server enforces the AI HTTP contract and initializes audit", async () => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), "z1-ai-http-"));
   const listener = net.createServer();
   await new Promise(resolve => listener.listen(0, "127.0.0.1", resolve));

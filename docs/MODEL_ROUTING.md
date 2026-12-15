@@ -28,6 +28,50 @@ underlying benchmark. Use a consistent task-specific evaluation set. Do not inve
 performance values to activate routing. No routing profiles are enabled by default.
 Malformed or duplicate configuration fails closed, as does an empty eligible set.
 
+## Isolated AI container
+
+Build with `docker build -f Dockerfile.z1-ai -t z1-ai .`. This image serves
+only `/health` and the existing `/api/z1/ai/*` routes, not the full Z1 API.
+It listens on port 8080 by default; `Z1_API_PORT` and `Z1_API_HOST` override
+the port and interface. Put it behind a private, TLS-terminating gateway;
+the health endpoint is unauthenticated and AI routes require the configured
+gateway token in the HTTP Authorization header.
+
+Supply configuration at runtime using the deployment secret manager, not build
+arguments or committed files:
+
+- `Z1_MODEL_GATEWAY_TOKEN`: at least 32 non-whitespace characters, generated
+  with a cryptographically secure random generator.
+- At least one provider credential and its explicit model allowlist, e.g.
+  `OPENAI_API_KEY` and `Z1_OPENAI_MODELS`. Each configured model is validated.
+- `Z1_MODEL_AUDIT_PATH`: an absolute path on a private persistent volume
+  writable by the image's non-root `node` user (UID 1000).
+- `Z1_MODEL_ROUTING_PROFILES`: optional JSON array described above. Without
+  eligible profiles, `provider: "auto"` fails closed; explicit models still work.
+
+For example, after securely provisioning an environment file outside the source
+tree and a private writable audit directory:
+
+```sh
+docker run --rm -p 127.0.0.1:8080:8080 \
+  --env-file /secure/path/z1-ai.env \
+  --mount type=bind,src=/secure/path/z1-audit,dst=/audit \
+  z1-ai
+```
+
+Set `Z1_MODEL_AUDIT_PATH=/audit/events.jsonl` in that environment file.
+Startup fails if required configuration is missing or malformed, or the audit
+file cannot be opened. Requests also fail closed if an audit write fails. Back
+up, monitor and rotate the private audit volume according to retention policy;
+container-local storage is not durable. Do not mount credentials into the build
+context. CI tests the HTTP contract, routing, mocked provider requests and
+file-backed audit, and builds and smoke-tests the image without real secrets.
+
+The current AI gateway does **not** implement PostgreSQL/pgvector memory or
+database persistence. Its audit integration is JSONL, so database integration
+tests and a database deployment are not yet available; they require the
+separate memory/database implementation.
+
 ## ModelScope
 
 ModelScope is available as provider `modelscope` through its OpenAI-compatible
