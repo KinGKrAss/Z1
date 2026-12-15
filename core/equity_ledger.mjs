@@ -11,7 +11,7 @@ export const EQUITY_ACCOUNTS = Object.freeze([
 
 const accounts = new Map(EQUITY_ACCOUNTS.map(account => [account.id, account]));
 const clone = value => JSON.parse(JSON.stringify(value));
-const isoDate = value => typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) &&
+const isoDate = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   new Date(`${value}T00:00:00.000Z`).toISOString().slice(0,10) === value;
 const canonical = value => JSON.stringify(value);
 
