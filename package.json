@@ -26,7 +26,9 @@
     "test:collective-memory": "node --test tests/collective-memory.test.mjs",
     "test:gold-reserve": "node --test tests/gold-reserve-registry.test.mjs",
     "test:goddesses-api": "node --test tests/goddesses-api.test.mjs",
-    "test:self-model": "node --test tests/goddesses-api.test.mjs"
+    "test:self-model": "node --test tests/goddesses-api.test.mjs",
+    "start": "NODE_ENV=production tsx server.ts",
+    "test:loewenherz": "node tests/loewenherz.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",
