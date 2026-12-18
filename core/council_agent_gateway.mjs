@@ -24,12 +24,13 @@ export const COUNCIL_SYSTEM_INSTRUCTION = [
 
 function withInstruction(request, systemInstruction) {
   const body = { ...request.body };
+  const hostname = new URL(request.url).hostname;
   if (request.url.includes("/v1/responses")) {
     body.instructions = systemInstruction;
     body.store = false;
   } else if (request.url.includes("/v1/messages")) {
     body.system = systemInstruction;
-  } else if (request.url.includes("generativelanguage.googleapis.com")) {
+  } else if (hostname === "generativelanguage.googleapis.com") {
     body.systemInstruction = { parts: [{ text: systemInstruction }] };
   } else if (Array.isArray(body.messages)) {
     body.messages = [
