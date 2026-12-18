@@ -47,6 +47,31 @@ test('rejects session creation when credentials are missing', async (t) => {
   assert.equal(response.status, 503);
 });
 
+test('serves the dashboard without exposing application source files', async (t) => {
+  const origin = await setup(t, fakeApi([]));
+  const dashboard = await fetch(`${origin}/`);
+  assert.equal(dashboard.status, 200);
+  assert.match(await dashboard.text(), /<h1>Luna<\/h1>/);
+
+  const source = await fetch(`${origin}/luna-routes.js`);
+  assert.equal(source.status, 404);
+});
+
+test('rate limits repeated requests', async (t) => {
+  const origin = await setup(t, fakeApi([]));
+  let limitedResponse;
+  for (let request = 0; request <= 120; request += 1) {
+    const response = await fetch(`${origin}/api/luna/sessions`);
+    if (request < 120) {
+      assert.equal(response.status, 200);
+    } else {
+      limitedResponse = response;
+    }
+  }
+  assert.equal(limitedResponse.status, 429);
+  assert.equal(limitedResponse.headers.get('retry-after'), '60');
+});
+
 test('persists sessions before start and lists them after creation', async (t) => {
   const calls = [];
   const origin = await setup(t, fakeApi(calls));

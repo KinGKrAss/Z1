@@ -19,6 +19,10 @@ View your app in AI Studio: https://ai.studio/apps/3c2987e2-c423-4fb0-8850-7fc54
 3. Run the app:
    `npm run dev`
 
+## Local Gemini MCP connector
+
+The local Z1 runtime can use the `gemini_ask` MCP tool to send one-turn prompts to Gemini. See [the connector setup guide](integrations/gemini-mcp/GEMINI_ASK.md).
+
 ## Python development setup
 
 Use Python 3.12. Create a virtual environment with `python -m venv .venv`,

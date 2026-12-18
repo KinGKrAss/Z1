@@ -1,64 +1,122 @@
-export const DECISIONS = Object.freeze({
-  ALLOW: 'ALLOW',
-  DENY: 'DENY',
-  REQUIRE_APPROVAL: 'REQUIRE_APPROVAL',
-});
+import crypto from 'node:crypto';
 
-const DEFAULT_RULES = Object.freeze({
-  CREATE_RENTAL_CONTRACT: Object.freeze({
-    allow: ['PROPERTY_MANAGER', 'Z1_ROOT_ADMIN'],
-    requireApproval: ['AI_AGENT'],
-  }),
-});
+const now = () => new Date().toISOString();
 
-function validateRules(rules) {
-  if (rules === null || typeof rules !== 'object') {
-    throw new TypeError('rules must be an object');
-  }
-  const frozen = {};
-  for (const [action, rule] of Object.entries(rules)) {
-    for (const key of ['allow', 'requireApproval']) {
-      const list = rule?.[key];
-      if (list !== undefined && !(Array.isArray(list) && list.every((r) => typeof r === 'string'))) {
-        throw new TypeError(`rule "${action}".${key} must be an array of role strings`);
-      }
-    }
-    frozen[action] = Object.freeze({
-      allow: Object.freeze([...(rule.allow ?? [])]),
-      requireApproval: Object.freeze([...(rule.requireApproval ?? [])]),
-    });
-  }
-  return Object.freeze(frozen);
+const DEFAULT_POLICIES = [
+  {
+    id: 'read-only-recall',
+    effect: 'ALLOW',
+    roles: ['Z1_ROOT_ADMIN', 'Z1_ADMIN', 'PROPERTY_MANAGER', 'AI_AGENT', 'READ_ONLY'],
+    actions: ['MEMORY_RECALL'],
+    resources: ['*'],
+  },
+  {
+    id: 'ai-agent-admin-request',
+    effect: 'REQUIRE_APPROVAL',
+    roles: ['AI_AGENT'],
+    actions: ['CREATE_RENTAL_CONTRACT', 'UPDATE_RENTAL_CONTRACT', 'CREATE_PAYMENT_INSTRUCTION'],
+    resources: ['*'],
+  },
+  {
+    id: 'property-manager-contract',
+    effect: 'ALLOW',
+    roles: ['PROPERTY_MANAGER', 'Z1_ADMIN', 'Z1_ROOT_ADMIN'],
+    actions: ['CREATE_RENTAL_CONTRACT', 'UPDATE_RENTAL_CONTRACT'],
+    resources: ['PROPERTY:*'],
+  },
+  {
+    id: 'admin-payment-instruction',
+    effect: 'REQUIRE_APPROVAL',
+    roles: ['PROPERTY_MANAGER', 'Z1_ADMIN'],
+    actions: ['CREATE_PAYMENT_INSTRUCTION'],
+    resources: ['PROPERTY:*'],
+  },
+  {
+    id: 'root-admin',
+    effect: 'ALLOW',
+    roles: ['Z1_ROOT_ADMIN'],
+    actions: ['*'],
+    resources: ['*'],
+  },
+];
+
+for (const policy of DEFAULT_POLICIES) {
+  Object.freeze(policy.roles);
+  Object.freeze(policy.actions);
+  Object.freeze(policy.resources);
+  Object.freeze(policy);
 }
+Object.freeze(DEFAULT_POLICIES);
 
-const isNonEmptyString = (v) => typeof v === 'string' && v.length > 0;
+function matches(patterns, value) {
+  return patterns.some((pattern) => pattern === '*' || pattern === value || (pattern.endsWith('*') && value.startsWith(pattern.slice(0, -1))));
+}
 
 export class Z1AuthorizationPolicy {
-  constructor({ rules = DEFAULT_RULES } = {}) {
-    this.rules = validateRules(rules);
+  constructor(policies = DEFAULT_POLICIES) {
+    this.policies = policies;
+    this.audit = [];
   }
 
-  evaluate({ actor, roles, action, resource } = {}) {
-    const base = { actor, action, resource };
-    const deny = (reason) => ({ ...base, decision: DECISIONS.DENY, reason });
+  evaluate({ actor, roles = [], action, resource, context = {} }) {
+    if (!actor || !action || !resource) throw new Error('actor, action and resource are required');
 
-    if (!isNonEmptyString(actor)) return deny('Missing or invalid actor');
-    if (!isNonEmptyString(resource)) return deny('Missing or invalid resource');
-    if (!isNonEmptyString(action)) return deny('Missing or invalid action');
-    if (!Array.isArray(roles) || roles.length === 0 || !roles.every(isNonEmptyString)) {
-      return deny('Missing or invalid roles');
+    const matching = this.policies.filter((policy) =>
+      roles.some((role) => policy.roles.includes(role)) &&
+      matches(policy.actions, action) &&
+      matches(policy.resources, resource)
+    );
+
+    let decision = 'DENY';
+    let policyId = null;
+
+    const denyPolicy = matching.find((policy) => policy.effect === 'DENY');
+    const approvalPolicy = matching.find((policy) => policy.effect === 'REQUIRE_APPROVAL');
+    if (denyPolicy) {
+      policyId = denyPolicy.id;
+    } else if (approvalPolicy) {
+      decision = 'REQUIRE_APPROVAL';
+      policyId = approvalPolicy.id;
+    } else if (matching.some((policy) => policy.effect === 'ALLOW')) {
+      decision = 'ALLOW';
+      policyId = matching.find((policy) => policy.effect === 'ALLOW').id;
     }
 
-    const rule = Object.hasOwn(this.rules, action) ? this.rules[action] : null;
-    if (!rule) return deny('No policy rule for action (deny by default)');
+    const result = {
+      decisionId: `Z1-AUTH-${crypto.randomUUID()}`,
+      decision,
+      policyId,
+      actor,
+      roles,
+      action,
+      resource,
+      context,
+      evaluatedAt: now(),
+    };
 
-    // Approval-required roles take precedence so mixing roles cannot bypass approval.
-    if (roles.some((role) => rule.requireApproval.includes(role))) {
-      return { ...base, decision: DECISIONS.REQUIRE_APPROVAL, reason: 'Action requires human approval' };
-    }
-    if (roles.some((role) => rule.allow.includes(role))) {
-      return { ...base, decision: DECISIONS.ALLOW, reason: 'Role is permitted for action' };
-    }
-    return deny('No role permitted for action');
+    this.audit.push(structuredClone(result));
+    return result;
+  }
+
+  authorizeAdminRequest(request, actorContext) {
+    const decision = this.evaluate({
+      actor: request.actor,
+      roles: actorContext.roles,
+      action: request.action,
+      resource: request.resource,
+      context: request.context,
+    });
+
+    return {
+      ...request,
+      authorization: decision,
+      status: decision.decision === 'ALLOW'
+        ? 'AUTHORIZED'
+        : decision.decision === 'REQUIRE_APPROVAL'
+          ? 'PENDING_APPROVAL'
+          : 'DENIED',
+    };
   }
 }
+
+export const z1DefaultPolicies = Object.freeze(DEFAULT_POLICIES);

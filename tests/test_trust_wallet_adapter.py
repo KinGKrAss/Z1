@@ -4,12 +4,12 @@ from unittest import mock
 
 from core.trust_wallet_adapter import TrustWalletAdapter, TrustWalletConfigurationError
 
-CREDENTIALS = {"TW_ACCESS_ID": "access-test", "TW_HMAC_SECRET": "secret-test"}
+CREDS = {"TW_ACCESS_ID": "access-test", "TW_HMAC_SECRET": "secret-test"}
 
 
 class TrustWalletAdapterTests(unittest.TestCase):
     def test_reads_only_required_environment_variables(self) -> None:
-        with mock.patch.dict(os.environ, CREDENTIALS):
+        with mock.patch.dict(os.environ, CREDS):
             credentials = TrustWalletAdapter().credentials()
 
         self.assertEqual(credentials.access_id, "access-test")
@@ -26,7 +26,7 @@ class TrustWalletAdapterTests(unittest.TestCase):
                 TrustWalletAdapter().credentials()
 
     def test_health_never_exposes_credentials(self) -> None:
-        with mock.patch.dict(os.environ, CREDENTIALS):
+        with mock.patch.dict(os.environ, CREDS):
             health = TrustWalletAdapter().health()
 
         self.assertEqual(
@@ -38,8 +38,7 @@ class TrustWalletAdapterTests(unittest.TestCase):
                 "credentials_persisted": False,
             },
         )
-        for value in CREDENTIALS.values():
-            self.assertNotIn(value, str(health))
+        self.assertTrue(all(v not in str(health) for v in ("access-test", "secret-test")))
 
 
 if __name__ == "__main__":
