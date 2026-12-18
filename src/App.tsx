@@ -414,7 +414,7 @@ export default function App() {
           setIamLogs(prev => [...prev, `🚨 ENTKOPPELT: Keine Zahlungsprofil-Zugriffsrechte im Google Payments Center vorhanden. Console-Verwaltung blockiert.`]);
         }
       } else if (step === 90) {
-        setIamLogs(prev => [...prev, `👑 Verbinde Identität 'rene.demir.loewenherz@gmail.com' mit den erzeugten Service-Präzedenzfaktoren...`]);
+        setIamLogs(prev => [...prev, `👑 Verbinde Identität 'KinGKrAss' mit den erzeugten Service-Präzedenzfaktoren...`]);
       } else if (step === 100) {
         clearInterval(interval);
         setIamSyncState('completed');
@@ -1259,7 +1259,7 @@ export default function App() {
                 <div className="space-y-1.5">
                   <span className="text-[10px] opacity-50 block font-mono">Inhaber (IAM Member):</span>
                   <div className="bg-zinc-900/60 p-2.5 rounded border border-zinc-850 font-mono text-xs text-white">
-                    user:rene.demir.loewenherz@gmail.com 👑
+                    user:KinGKrAss 👑
                   </div>
                 </div>
 

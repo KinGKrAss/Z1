@@ -26,6 +26,8 @@ Der Diplomatic Family Gateway ist ein getrenntes Z1-Kommunikationsmodul für ver
 - `POST /api/z1/diplomatic-family/seal`
 - `POST /api/z1/diplomatic-family/open`
 
+Beide POST-Türen brauchen den Admin-Schlüssel als `Authorization: Bearer <Z1_ADMIN_TOKEN>`. Ohne gesetzten Schlüssel bleiben sie geschlossen (503), mit falschem Schlüssel kommt 401. Lesen (Status) bleibt öffentlich.
+
 ### Seal-Beispiel
 
 ```json

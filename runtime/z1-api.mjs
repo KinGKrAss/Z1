@@ -1,4 +1,5 @@
 import http from "node:http";
+import { timingSafeEqual } from "node:crypto";
 import { handleSpeakApi } from "./z1-speak-api.mjs";
 import { PEACE_POLICY } from "../core/humanitarian_policy.mjs";
 import { handleZ1AiApi } from "./z1-ai-api.mjs";
@@ -33,6 +34,24 @@ function readJson(req, maxBytes = 1024 * 1024) {
     req.on("error", reject);
   });
 }
+
+// Nur wir duerfen steuern: schreibende Tueren brauchen den Admin-Schluessel.
+// Lesen bleibt oeffentlich. Ohne gesetzten Schluessel bleibt die Tuer zu.
+function requireAdmin(req, res) {
+  const token = process.env.Z1_ADMIN_TOKEN;
+  if (!token) {
+    json(res, 503, { error: "admin_token_not_configured", message: "Z1_ADMIN_TOKEN ist nicht gesetzt. Diese Tür bleibt geschlossen." });
+    return false;
+  }
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  const expected = Buffer.from(`Bearer ${token}`);
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    json(res, 401, { error: "unauthorized" });
+    return false;
+  }
+  return true;
+}
+
 function coreStatus() {
   return new Promise((resolve) => {
     const child = spawn("python", ["-m", "modules.bootstrap"], { env: { ...process.env, Z1_AUDIT_PATH: process.env.Z1_AUDIT_PATH ?? "data/z1_audit.jsonl" } });
@@ -78,6 +97,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && url.pathname === "/api/z1/modules") return json(res, 200, Z1_MODULES_RESPONSE);
   if (req.method === "GET" && url.pathname === "/api/z1/diplomatic-family/status") return json(res, 200, gatewayStatus());
   if (req.method === "POST" && url.pathname === "/api/z1/diplomatic-family/seal") {
+    if (!requireAdmin(req, res)) return;
     try {
       const body = await readJson(req);
       authorize({ principal: body.principal, recipientId: body.recipientId });
@@ -85,10 +105,12 @@ const server = http.createServer(async (req, res) => {
     } catch (error) { return json(res, 403, { error: "gateway_denied", detail: String(error.message ?? error) }); }
   }
   if (req.method === "POST" && url.pathname === "/api/z1/diplomatic-family/open") {
+    if (!requireAdmin(req, res)) return;
     try { const body = await readJson(req); return json(res, 200, { message: openMessage(body.envelope) }); }
     catch (error) { return json(res, 400, { error: "invalid_envelope", detail: String(error.message ?? error) }); }
   }
   if (req.method === "POST" && url.pathname === "/api/z1/asset-validation") {
+    if (!requireAdmin(req, res)) return;
     try {
       const body = await readJson(req);
       if (typeof body.path !== "string" || !body.path.trim()) return json(res, 400, { error: "path_required" });

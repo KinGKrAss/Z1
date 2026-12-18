@@ -47,6 +47,8 @@ Body:
 
 `path` is resolved relative to `Z1_DOCUMENT_ROOT`; paths outside that root are rejected.
 
+This POST route requires the admin key as `Authorization: Bearer <Z1_ADMIN_TOKEN>`; without a configured key it stays closed (503), with a wrong key it returns 401.
+
 ## CLI
 
 After installing Python dependencies:
