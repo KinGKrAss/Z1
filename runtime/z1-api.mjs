@@ -69,15 +69,14 @@ function resolveDocumentPath(relativePath) {
 function validateAssetDocument(relativePath, expectedAssetId) {
   return new Promise((resolve) => {
     let target;
-    try { target = resolveDocumentPath(relativePath); } catch (error) { resolve({ validation_status: "INVALID_ASSET_DOCUMENT", error: String(error) }); return; }
+    try { target = resolveDocumentPath(relativePath); } catch { resolve({ validation_status: "INVALID_ASSET_DOCUMENT", error: "Asset document path is invalid." }); return; }
     const args = ["-m", "modules.gitta_asset_validation", target];
     if (expectedAssetId) args.push("--expected-asset-id", expectedAssetId);
     const child = spawn("python", args, { env: process.env });
-    let output = ""; let errorOutput = "";
+    let output = "";
     child.stdout.on("data", (chunk) => { output += chunk.toString(); });
-    child.stderr.on("data", (chunk) => { errorOutput += chunk.toString(); });
-    child.on("close", (code) => { try { resolve({ ...JSON.parse(output), exit_code: code }); } catch { resolve({ validation_status: "EXTRACTION_FAILED", exit_code: code, error: errorOutput || "asset validator returned invalid JSON" }); } });
-    child.on("error", (error) => resolve({ validation_status: "EXTRACTION_FAILED", error: String(error) }));
+    child.on("close", (code) => { try { resolve({ ...JSON.parse(output), exit_code: code }); } catch { resolve({ validation_status: "EXTRACTION_FAILED", exit_code: code, error: "Asset document extraction failed." }); } });
+    child.on("error", () => resolve({ validation_status: "EXTRACTION_FAILED", error: "Asset validator could not be started." }));
   });
 }
 

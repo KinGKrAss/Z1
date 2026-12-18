@@ -1,11 +1,13 @@
 require('dotenv').config();
 const express = require('express');
 const fs = require('node:fs/promises');
+const { readFileSync } = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
 const apiBase = 'https://api.liveavatar.com/v1';
 const defaultStorePath = path.join(os.homedir(), '.local', 'share', 'z1-luna', 'sessions.json');
+const dashboardHtml = readFileSync(path.join(__dirname, 'luna.html'), 'utf8');
 const rateLimitWindowMs = 60_000;
 const maxRequestsPerWindow = 120;
 const maxRateLimitClients = 4096;
@@ -222,7 +224,7 @@ function createApp({
     }
   });
 
-  app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'luna.html')));
+  app.get('/', (_req, res) => res.type('html').send(dashboardHtml));
   return app;
 }
 
