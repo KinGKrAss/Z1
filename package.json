@@ -28,7 +28,9 @@
     "test:goddesses-api": "node --test tests/goddesses-api.test.mjs",
     "test:self-model": "node --test tests/goddesses-api.test.mjs && node tests/loewenherz.test.mjs",
     "start": "NODE_ENV=production tsx server.ts",
-    "test:loewenherz": "node tests/loewenherz.test.mjs"
+    "test:loewenherz": "node tests/loewenherz.test.mjs",
+    "test:windpark": "node --test tests/windpark-register.test.mjs",
+    "test:reparatur3": "node --test tests/collective-memory.test.mjs tests/equity-ledger.test.mjs tests/gobtcpay.test.mjs tests/gold-reserve-registry.test.mjs tests/onedrive-app-folder.test.mjs tests/windpark-register.test.mjs tests/z1-authorization-policy.test.mjs tests/z1-ibm-offers-api.test.mjs tests/z1-memory-command-layer.test.mjs tests/test_diplomatic_family_gateway.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",
