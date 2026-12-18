@@ -3,19 +3,33 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "engines": { "node": ">=22 <25" },
+  "engines": {
+    "node": ">=22 <25"
+  },
   "scripts": {
     "z1:api": "node runtime/z1-api.mjs",
     "z1:core": "node runtime/z1-core-runtime.mjs",
     "z1:runtime": "node runtime/z1-core-runtime.mjs",
-    "z1:gemini:mcp": "node integrations/gemini-mcp/server.mjs",
+    "z1:gemini:mcp": "node integrations/gemini-mcp/gemini-ask.mjs",
     "dev": "tsx server.ts",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "test:core": "python -m unittest discover -s tests -p 'test_*.py'",
-    "test:asset": "python -m unittest tests/test_gitta_asset_validation.py"
+    "test:asset": "python -m unittest tests/test_gitta_asset_validation.py",
+    "test:speak": "node --test tests/speak.test.mjs tests/speak-api.test.mjs",
+    "test:speak-ui": "node --test tests/speak-ui.test.mjs",
+    "test:gobtcpay": "node --test tests/gobtcpay.test.mjs",
+    "test:github-api": "node --test tests/z1-github-api.test.mjs",
+    "test:github-api-server": "node --test tests/z1-github-api-server.test.mjs",
+    "test:equity-ledger": "node --test tests/equity-ledger.test.mjs",
+    "test:collective-memory": "node --test tests/collective-memory.test.mjs",
+    "test:gold-reserve": "node --test tests/gold-reserve-registry.test.mjs",
+    "test:goddesses-api": "node --test tests/goddesses-api.test.mjs",
+    "test:self-model": "node --test tests/goddesses-api.test.mjs && node tests/loewenherz.test.mjs",
+    "start": "NODE_ENV=production tsx server.ts",
+    "test:loewenherz": "node tests/loewenherz.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",

@@ -2,16 +2,69 @@ import express from "express";
 import cors from "cors";
 import path from "path";
 import { createServer as createViteServer } from "vite";
-import fs from "fs";
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
 
-app.use(cors());
+const corsOrigins = (process.env.Z1_CORS_ORIGINS || "http://localhost:3000,http://127.0.0.1:3000")
+  .split(",").map((o) => o.trim()).filter(Boolean);
+app.use(cors({ origin: corsOrigins }));
 app.use(express.json());
 
+const z1ApiBaseUrl = (process.env.Z1_API_BASE_URL || "http://127.0.0.1:3001").replace(/\/+$/, "");
+
+async function proxyWindparkRequest(req: express.Request, res: express.Response) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const headers: Record<string, string> = { accept: "application/json" };
+    if (req.headers.authorization) headers.authorization = req.headers.authorization;
+    if (req.method !== "GET" && req.method !== "HEAD") headers["content-type"] = "application/json";
+    const response = await fetch(`${z1ApiBaseUrl}${req.originalUrl}`, {
+      method: req.method,
+      headers,
+      ...(req.method !== "GET" && req.method !== "HEAD" ? { body: JSON.stringify(req.body ?? {}) } : {}),
+      signal: controller.signal,
+    });
+    res.status(response.status).type(response.headers.get("content-type") || "application/json").send(await response.text());
+  } catch {
+    res.status(502).json({ error: "windpark_api_unavailable", message: "The Z1 accounting API could not be reached." });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+app.all("/api/z1/windparks", proxyWindparkRequest);
+app.all("/api/z1/windparks/*", proxyWindparkRequest);
+app.get("/api/z1/dashboard-health", async (_req, res) => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+  try {
+    const [coreResponse, modulesResponse] = await Promise.all([
+      fetch(`${z1ApiBaseUrl}/api/z1/status`, { signal: controller.signal }),
+      fetch(`${z1ApiBaseUrl}/api/z1/modules`, { signal: controller.signal }),
+    ]);
+    if (!coreResponse.ok || !modulesResponse.ok) throw new Error("Z1 API error");
+    const [corePayload, modulesPayload] = await Promise.all([coreResponse.json(), modulesResponse.json()]);
+    res.json({
+      reachable: true,
+      checkedAt: new Date().toISOString(),
+      coreStatus: {
+        status: typeof corePayload?.status === "string" ? corePayload.status : null,
+        runtime: typeof corePayload?.runtime === "string" ? corePayload.runtime : null,
+      },
+      modules: Array.isArray(modulesPayload?.modules)
+        ? modulesPayload.modules.filter((module: unknown) => typeof module === "string")
+        : [],
+    });
+  } catch {
+    res.json({ reachable: false, checkedAt: new Date().toISOString(), coreStatus: null, modules: [] });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
 // Mock Data for Goddesses
-const GODDESSES_FILE = path.join(process.cwd(), "api_endpoints.local.json");
 const NEW_GODDESSES_DATA = [
   { id: "aegis", name: "Aegis", domain: "Schutz", core_strength: "Verteidigung", prompt_prefix: "Sprich stark und schützend.", role: "Systemschutz", access: ["security"], escalation: true },
   { id: "bellona", name: "Bellona", domain: "Kampf", core_strength: "Offensive", prompt_prefix: "Sprich kämpferisch und direkt.", role: "Offensivstrategie", access: ["combat"], escalation: true },
@@ -48,71 +101,44 @@ const NEW_GODDESSES_DATA = [
   { id: "hecate", name: "Hecate", domain: "Schwellen", core_strength: "Übergang", prompt_prefix: "Sprich einsichtsvoll und leitend.", role: "Gateway-Control", access: ["network"], escalation: true }
 ].map(g => ({
   ...g,
-  url: `https://api.pantheon.local/v1/${g.id}`,
-  status: Math.random() > 0.05 ? "online" : "offline",
-  type: "live"
+  url: null,
+  status: "not_connected",
+  type: "stub"
 }));
 
-// Overwrite for the new structure
-fs.writeFileSync(GODDESSES_FILE, JSON.stringify(NEW_GODDESSES_DATA, null, 2));
-
 // API Routes
-app.get("/api/goddesses", (req, res) => {
-  try {
-    const data = JSON.parse(fs.readFileSync(GODDESSES_FILE, "utf-8"));
-    res.json(data);
-  } catch (error) {
-    res.status(500).json({ error: "Failed to read goddess data" });
-  }
+app.get("/health", (_req, res) => {
+  res.json({ ok: true, service: "z1", sign: "🦁 n ❤️", checkedAt: new Date().toISOString() });
 });
 
-app.post("/api/system/heal", (req, res) => {
-  try {
-    const data = JSON.parse(fs.readFileSync(GODDESSES_FILE, "utf-8"));
-    const healed = data.map((g: any) => ({ ...g, status: "online" }));
-    fs.writeFileSync(GODDESSES_FILE, JSON.stringify(healed, null, 2));
-    
-    // Simulate complex audit logs
-    const logs = [
-      "Scanned 33 agent profiles...",
-      "Detected memory corruption in Astraea module: REPAIRED",
-      "Syncing Vault-Key with remote nodes...",
-      "Goddess Alignment recalibrated to 1.0",
-      "Network tunnel to City-NRW established via Hestia-Z",
-    ];
-
-    res.json({ 
-      message: "🦁 System-Heilung durch Operia & Algorya vollzogen.", 
-      details: "Alle 33 Einheiten im Sanctum sind nun operativ.",
-      logs,
-      timestamp: new Date().toISOString()
-    });
-  } catch (error) {
-    res.status(500).json({ error: "Heal failed" });
-  }
+app.get("/api/goddesses", (_req, res) => {
+  res.json(NEW_GODDESSES_DATA);
 });
 
-app.get("/api/goddesses/status", async (req, res) => {
-  // Simulate status check
-  try {
-    const data = JSON.parse(fs.readFileSync(GODDESSES_FILE, "utf-8"));
-    const updatedData = data.map((g: any) => {
-      // Logic from z1_goettinnen_api_router_diagnose.py simulation:
-      // randomizing for the demo feel, but in reality would fetch g.url
-      if (g.type === "stub") return { ...g, status: "prepped" };
-      
-      const random = Math.random();
-      if (random > 0.8) return { ...g, status: "offline" };
-      return { ...g, status: "online" };
-    });
-    
-    // In a real app, we'd save this to z1_api_status.json as requested
-    fs.writeFileSync("z1_api_status.json", JSON.stringify(updatedData, null, 2));
-    
-    res.json(updatedData);
-  } catch (error) {
-    res.status(500).json({ error: "Failed to perform status check" });
+function requireAdmin(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const token = process.env.Z1_ADMIN_TOKEN;
+  if (!token) {
+    return res.status(503).json({ error: "admin_token_not_configured", message: "Z1_ADMIN_TOKEN ist nicht gesetzt. Die Heilung bleibt geschlossen." });
   }
+  if (req.headers.authorization !== `Bearer ${token}`) {
+    return res.status(401).json({ error: "unauthorized" });
+  }
+  return next();
+}
+
+app.post("/api/system/heal", requireAdmin, (_req, res) => {
+  // Ehrlich: Es gibt noch keine echten Göttinnen-Endpunkte zum Heilen.
+  res.json({
+    message: "Keine Heilung ausgeführt: Die Göttinnen-Endpunkte sind noch nicht verbunden.",
+    healed: 0,
+    status: "not_connected",
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.get("/api/goddesses/status", (_req, res) => {
+  // Ehrlicher Status statt Zufall: nichts ist verbunden, also nichts ist online.
+  res.json(NEW_GODDESSES_DATA.map((g) => ({ ...g, status: "not_connected", checkedAt: new Date().toISOString() })));
 });
 
 // Vite Middleware

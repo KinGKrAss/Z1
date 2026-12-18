@@ -24,6 +24,34 @@ test('AI agent administrative action requires approval', () => {
   assert.equal(result.decision, 'REQUIRE_APPROVAL');
 });
 
+test('approval requirements take precedence over a broad allow', () => {
+  const policy = new Z1AuthorizationPolicy([
+    {
+      id: 'broad-allow',
+      effect: 'ALLOW',
+      roles: ['PROPERTY_MANAGER'],
+      actions: ['CREATE_RENTAL_CONTRACT'],
+      resources: ['PROPERTY:*'],
+    },
+    {
+      id: 'restricted-property',
+      effect: 'REQUIRE_APPROVAL',
+      roles: ['PROPERTY_MANAGER'],
+      actions: ['CREATE_RENTAL_CONTRACT'],
+      resources: ['PROPERTY:1'],
+    },
+  ]);
+  const result = policy.evaluate({
+    actor: 'manager-1',
+    roles: ['PROPERTY_MANAGER'],
+    action: 'CREATE_RENTAL_CONTRACT',
+    resource: 'PROPERTY:1',
+  });
+
+  assert.equal(result.decision, 'REQUIRE_APPROVAL');
+  assert.equal(result.policyId, 'restricted-property');
+});
+
 test('property manager may create rental contracts', () => {
   const policy = new Z1AuthorizationPolicy();
   const result = policy.evaluate({

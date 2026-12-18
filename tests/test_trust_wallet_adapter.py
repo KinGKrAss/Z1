@@ -8,7 +8,7 @@ CREDS = {"TW_ACCESS_ID": "access-test", "TW_HMAC_SECRET": "secret-test"}
 
 
 class TrustWalletAdapterTests(unittest.TestCase):
-    def test_reads_only_required_environment_variables(self):
+    def test_reads_only_required_environment_variables(self) -> None:
         with mock.patch.dict(os.environ, CREDS):
             credentials = TrustWalletAdapter().credentials()
 
@@ -18,14 +18,14 @@ class TrustWalletAdapterTests(unittest.TestCase):
             self.assertNotIn("access-test", text)
             self.assertNotIn("secret-test", text)
 
-    def test_missing_credentials_fail_closed(self):
-        with mock.patch.dict(os.environ, clear=False):
+    def test_missing_credentials_fail_closed(self) -> None:
+        with mock.patch.dict(os.environ):
             os.environ.pop("TW_ACCESS_ID", None)
             os.environ.pop("TW_HMAC_SECRET", None)
             with self.assertRaises(TrustWalletConfigurationError):
                 TrustWalletAdapter().credentials()
 
-    def test_health_never_exposes_credentials(self):
+    def test_health_never_exposes_credentials(self) -> None:
         with mock.patch.dict(os.environ, CREDS):
             health = TrustWalletAdapter().health()
 

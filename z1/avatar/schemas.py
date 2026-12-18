@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 
 
 class _Model:
@@ -24,9 +24,10 @@ class TransformState(_Model):
     breath_chest: float
     eye_blink_left: float
     eye_blink_right: float
+    staff_tip_glow: float = 0.0
 
     def __post_init__(self) -> None:
-        for name in ("breath_chest", "eye_blink_left", "eye_blink_right"):
+        for name in ("breath_chest", "eye_blink_left", "eye_blink_right", "staff_tip_glow"):
             _check(name, getattr(self, name), 0.0, 1.0)
 
 

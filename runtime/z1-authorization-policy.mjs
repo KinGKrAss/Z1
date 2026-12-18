@@ -71,14 +71,15 @@ export class Z1AuthorizationPolicy {
     let policyId = null;
 
     const denyPolicy = matching.find((policy) => policy.effect === 'DENY');
+    const approvalPolicy = matching.find((policy) => policy.effect === 'REQUIRE_APPROVAL');
     if (denyPolicy) {
       policyId = denyPolicy.id;
+    } else if (approvalPolicy) {
+      decision = 'REQUIRE_APPROVAL';
+      policyId = approvalPolicy.id;
     } else if (matching.some((policy) => policy.effect === 'ALLOW')) {
       decision = 'ALLOW';
       policyId = matching.find((policy) => policy.effect === 'ALLOW').id;
-    } else if (matching.some((policy) => policy.effect === 'REQUIRE_APPROVAL')) {
-      decision = 'REQUIRE_APPROVAL';
-      policyId = matching.find((policy) => policy.effect === 'REQUIRE_APPROVAL').id;
     }
 
     const result = {
