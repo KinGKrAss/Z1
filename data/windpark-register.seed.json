@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "register": "Windparkregister – Haus Löwenherz",
+  "stand": "2026-12-18",
+  "vorgesehenerGesamtbestand": 20,
+  "namentlichErfasst": 17,
+  "fehlendeNamen": 3,
+  "parks": [
+    {
+      "id": "windpark-01-herford-hamscheberg-1",
+      "name": "Herford – Hamscheberg 1",
+      "location": "Herford",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-02-herford-hamscheberg-2",
+      "name": "Herford – Hamscheberg 2",
+      "location": "Herford",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-03-herford-wind-farm-3",
+      "name": "Herford – Wind Farm 3",
+      "location": "Herford",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-04-barntrup-saalberg-2",
+      "name": "Barntrup – Saalberg 2",
+      "location": "Barntrup",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-05-barntrup-saalberg-5",
+      "name": "Barntrup – Saalberg 5",
+      "location": "Barntrup",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-06-barntrup-saalberg-6",
+      "name": "Barntrup – Saalberg 6",
+      "location": "Barntrup",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-07-bad-pyrmont-3",
+      "name": "Bad Pyrmont 3",
+      "location": "Bad Pyrmont 3",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-08-bad-pyrmont-4",
+      "name": "Bad Pyrmont 4",
+      "location": "Bad Pyrmont 4",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-09-aerzen",
+      "name": "Aerzen",
+      "location": "Aerzen",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-10-hoxter-furstenau",
+      "name": "Höxter – Fürstenau",
+      "location": "Höxter",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-11-hoxter-furstenau-2",
+      "name": "Höxter – Fürstenau 2",
+      "location": "Höxter",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-12-celle-bostel",
+      "name": "Celle-Bostel",
+      "location": "Celle-Bostel",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-13-waldvelen",
+      "name": "Waldvelen",
+      "location": "Waldvelen",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-14-nordvelen-2",
+      "name": "Nordvelen 2",
+      "location": "Nordvelen 2",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-15-dulmen-rorup",
+      "name": "Dülmen-Rorup",
+      "location": "Dülmen-Rorup",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-16-heidehof-altes-lager",
+      "name": "Heidehof – Altes Lager",
+      "location": "Heidehof",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "windpark-17-munster-nienberge",
+      "name": "Münster-Nienberge",
+      "location": "Münster-Nienberge",
+      "operator": null,
+      "legalEntity": null,
+      "maStRId": null,
+      "ownershipStatus": "user_reported_unverified",
+      "ownershipReference": "Windparkregister Haus Löwenherz, Liste von Rene am 2026-12-18 (Z1-Modul ELECTRA, bisherige Bestandsaufzeichnungen); Eigentumsnachweis offen",
+      "createdAt": "2026-12-18T00:00:00.000Z"
+    }
+  ],
+  "entries": [],
+  "auditEvents": []
+}
