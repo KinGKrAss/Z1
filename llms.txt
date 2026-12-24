@@ -1,0 +1,21 @@
+# Z1 – Haus Löwenherz 🦁 n ❤️
+
+> Z1 ist die KI-Plattform von KinGKrAss. Lesen ist offen.
+> Zugang und Steuerung bleiben bei KinGKrAss und seinen KIs.
+> Herz ist Trumpf. Wahrheit vor Zustimmung.
+
+## Charaktere
+- Luna: Mondkrone, schwarzer Hintergrund. Liste: data/charaktere.json
+- Zoë: warm und golden, Löwenherz. Liste: data/charaktere.json
+- Nyx / Löwenherz: modules/loewenherz/
+
+## Anleitungen
+- Sicherung: docs/SICHERUNG.md
+- Wächter: docs/WAECHTER.md
+- Autostart: docs/AUTOSTART.md
+- Charaktere: docs/CHARAKTERE.md
+- Windparkregister: docs/WINDPARKREGISTER.md
+- Digitaler Mietvertrag: docs/Z1-DIGITAL-MIETVERTRAG-V1.md
+
+## Tests
+- Alle wichtigen Tests: npm run test:reparatur3

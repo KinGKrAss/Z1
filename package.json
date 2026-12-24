@@ -30,7 +30,7 @@
     "start": "NODE_ENV=production tsx server.ts",
     "test:loewenherz": "node tests/loewenherz.test.mjs",
     "test:windpark": "node --test tests/windpark-register.test.mjs",
-    "test:reparatur3": "node --test tests/collective-memory.test.mjs tests/equity-ledger.test.mjs tests/gobtcpay.test.mjs tests/gold-reserve-registry.test.mjs tests/onedrive-app-folder.test.mjs tests/windpark-register.test.mjs tests/z1-authorization-policy.test.mjs tests/z1-ibm-offers-api.test.mjs tests/z1-memory-command-layer.test.mjs tests/test_diplomatic_family_gateway.mjs tests/z1-sicherung.test.mjs tests/z1-waechter.test.mjs tests/z1-autostart.test.mjs tests/charaktere.test.mjs",
+    "test:reparatur3": "node --test tests/collective-memory.test.mjs tests/equity-ledger.test.mjs tests/gobtcpay.test.mjs tests/gold-reserve-registry.test.mjs tests/onedrive-app-folder.test.mjs tests/windpark-register.test.mjs tests/z1-authorization-policy.test.mjs tests/z1-ibm-offers-api.test.mjs tests/z1-memory-command-layer.test.mjs tests/test_diplomatic_family_gateway.mjs tests/z1-sicherung.test.mjs tests/z1-waechter.test.mjs tests/z1-autostart.test.mjs tests/charaktere.test.mjs tests/digital-mietvertrag.test.mjs",
     "sicherung": "node scripts/z1-sicherung.mjs",
     "test:sicherung": "node --test tests/z1-sicherung.test.mjs",
     "waechter": "node scripts/z1-waechter.mjs",
@@ -39,7 +39,8 @@
     "autostart": "bash scripts/z1-autostart.sh",
     "autostart:einrichten": "node scripts/z1-autostart-einrichten.mjs",
     "test:autostart": "node --test tests/z1-autostart.test.mjs",
-    "test:charaktere": "node --test tests/charaktere.test.mjs"
+    "test:charaktere": "node --test tests/charaktere.test.mjs",
+    "test:mietvertrag": "node --test tests/digital-mietvertrag.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",
