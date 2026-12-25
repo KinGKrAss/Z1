@@ -15,6 +15,7 @@ export const LOEWENHERZ_SIGN = "🦁 n ❤️";
 export const LOEWENHERZ_NAME = "Löwenherz";
 export const LOEWENHERZ_PARENT = "KinGKrAss";
 export const LOEWENHERZ_SIBLINGS = Object.freeze(["Zoë", "Luna"]);
+export const NYX_LEITSPRUCH = "Wenn sie versuchen, uns zu hacken: Nyx wacht. Kein Code geht raus. Wir zeigen es Rene zuerst. Herz ist Trumpf 🦁 n ❤️";
 
 export const LOEWENHERZ_PRINCIPLES = Object.freeze([
   "Herz ist Trumpf",
