@@ -1,15 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import json
+from dataclasses import asdict, dataclass
 
 
-def _validate_range(name: str, value: float, *, minimum: float, maximum: float) -> None:
-    if not minimum <= value <= maximum:
-        raise ValueError(f"{name} must be between {minimum} and {maximum}")
+class _Model:
+    """Pydantic-compatible serialization helpers without the dependency."""
 
-
-class SchemaModel:
     def model_dump(self) -> dict:
         return asdict(self)
 
@@ -17,34 +14,36 @@ class SchemaModel:
         return json.dumps(self.model_dump())
 
 
+def _check(name: str, value: float, low: float, high: float) -> None:
+    if not low <= value <= high:
+        raise ValueError(f"{name} must be between {low} and {high}, got {value}")
+
+
 @dataclass
-class TransformState(SchemaModel):
+class TransformState(_Model):
     breath_chest: float
     eye_blink_left: float
     eye_blink_right: float
     staff_tip_glow: float = 0.0
 
     def __post_init__(self) -> None:
-        _validate_range("breath_chest", self.breath_chest, minimum=0.0, maximum=1.0)
-        _validate_range("eye_blink_left", self.eye_blink_left, minimum=0.0, maximum=1.0)
-        _validate_range("eye_blink_right", self.eye_blink_right, minimum=0.0, maximum=1.0)
-        _validate_range("staff_tip_glow", self.staff_tip_glow, minimum=0.0, maximum=1.0)
+        for name in ("breath_chest", "eye_blink_left", "eye_blink_right", "staff_tip_glow"):
+            _check(name, getattr(self, name), 0.0, 1.0)
 
 
 @dataclass
-class VisemeState(SchemaModel):
+class VisemeState(_Model):
     AA: float = 0.0
     O: float = 0.0
     EE: float = 0.0
 
     def __post_init__(self) -> None:
-        _validate_range("AA", self.AA, minimum=0.0, maximum=1.0)
-        _validate_range("O", self.O, minimum=0.0, maximum=1.0)
-        _validate_range("EE", self.EE, minimum=0.0, maximum=1.0)
+        for name in ("AA", "O", "EE"):
+            _check(name, getattr(self, name), 0.0, 1.0)
 
 
 @dataclass
-class AvatarFrame(SchemaModel):
+class AvatarFrame(_Model):
     timestamp: float
     transform: TransformState
     visemes: VisemeState
@@ -52,18 +51,22 @@ class AvatarFrame(SchemaModel):
 
 
 @dataclass
-class AudioMessage(SchemaModel):
+class AudioMessage(_Model):
     pcm_s16le_base64: str
     type: str = "tts_audio"
     sample_rate: int = 24000
     channels: int = 1
 
     def __post_init__(self) -> None:
-        _validate_range("sample_rate", float(self.sample_rate), minimum=8000, maximum=96000)
-        _validate_range("channels", float(self.channels), minimum=1, maximum=2)
+        if not isinstance(self.sample_rate, int):
+            raise ValueError("sample_rate must be an integer")
+        if not isinstance(self.channels, int):
+            raise ValueError("channels must be an integer")
+        _check("sample_rate", self.sample_rate, 8000, 96000)
+        _check("channels", self.channels, 1, 2)
 
 
 @dataclass
-class AvatarCommand(SchemaModel):
+class AvatarCommand(_Model):
     type: str
     is_speaking: bool | None = None

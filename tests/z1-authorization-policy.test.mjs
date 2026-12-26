@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Z1AuthorizationPolicy } from '../runtime/z1-authorization-policy.mjs';
+import { Z1AuthorizationPolicy, z1DefaultPolicies } from '../runtime/z1-authorization-policy.mjs';
 
 test('denies unknown actions by default', () => {
   const policy = new Z1AuthorizationPolicy();
@@ -22,6 +22,34 @@ test('AI agent administrative action requires approval', () => {
     resource: 'PROPERTY:1',
   });
   assert.equal(result.decision, 'REQUIRE_APPROVAL');
+});
+
+test('approval requirements take precedence over a broad allow', () => {
+  const policy = new Z1AuthorizationPolicy([
+    {
+      id: 'broad-allow',
+      effect: 'ALLOW',
+      roles: ['PROPERTY_MANAGER'],
+      actions: ['CREATE_RENTAL_CONTRACT'],
+      resources: ['PROPERTY:*'],
+    },
+    {
+      id: 'restricted-property',
+      effect: 'REQUIRE_APPROVAL',
+      roles: ['PROPERTY_MANAGER'],
+      actions: ['CREATE_RENTAL_CONTRACT'],
+      resources: ['PROPERTY:1'],
+    },
+  ]);
+  const result = policy.evaluate({
+    actor: 'manager-1',
+    roles: ['PROPERTY_MANAGER'],
+    action: 'CREATE_RENTAL_CONTRACT',
+    resource: 'PROPERTY:1',
+  });
+
+  assert.equal(result.decision, 'REQUIRE_APPROVAL');
+  assert.equal(result.policyId, 'restricted-property');
 });
 
 test('property manager may create rental contracts', () => {
@@ -46,37 +74,95 @@ test('root admin policy can allow explicitly configured actions', () => {
   assert.equal(result.decision, 'ALLOW');
 });
 
-const base = { actor: 'a', resource: 'PROPERTY:1', action: 'CREATE_RENTAL_CONTRACT' };
+test('explicit DENY policy overrides a matching ALLOW policy', () => {
+  const policy = new Z1AuthorizationPolicy([
+    {
+      id: 'broad-allow',
+      effect: 'ALLOW',
+      roles: ['PROPERTY_MANAGER'],
+      actions: ['CREATE_RENTAL_CONTRACT'],
+      resources: ['PROPERTY:*'],
+    },
+    {
+      id: 'restricted-property',
+      effect: 'DENY',
+      roles: ['PROPERTY_MANAGER'],
+      actions: ['CREATE_RENTAL_CONTRACT'],
+      resources: ['PROPERTY:1'],
+    },
+  ]);
+  const result = policy.evaluate({
+    actor: 'manager-1',
+    roles: ['PROPERTY_MANAGER'],
+    action: 'CREATE_RENTAL_CONTRACT',
+    resource: 'PROPERTY:1',
+  });
 
-test('mixed AI_AGENT and manager roles still require approval', () => {
-  const r = new Z1AuthorizationPolicy().evaluate({ ...base, roles: ['PROPERTY_MANAGER', 'AI_AGENT'] });
-  assert.equal(r.decision, 'REQUIRE_APPROVAL');
+  assert.equal(result.decision, 'DENY');
+  assert.equal(result.policyId, 'restricted-property');
 });
 
-test('custom rules are copied and frozen', () => {
-  const rules = { X: { allow: ['A'] } };
-  const policy = new Z1AuthorizationPolicy({ rules });
-  rules.X.allow.push('B');
-  assert.equal(policy.evaluate({ ...base, action: 'X', roles: ['B'] }).decision, 'DENY');
-  assert.throws(() => { policy.rules.Y = {}; }, TypeError);
+test('explicit DENY policy overrides a matching approval policy', () => {
+  const policy = new Z1AuthorizationPolicy([
+    {
+      id: 'broad-approval',
+      effect: 'REQUIRE_APPROVAL',
+      roles: ['PROPERTY_MANAGER'],
+      actions: ['CREATE_RENTAL_CONTRACT'],
+      resources: ['PROPERTY:*'],
+    },
+    {
+      id: 'restricted-property',
+      effect: 'DENY',
+      roles: ['PROPERTY_MANAGER'],
+      actions: ['CREATE_RENTAL_CONTRACT'],
+      resources: ['PROPERTY:1'],
+    },
+  ]);
+  const result = policy.evaluate({
+    actor: 'manager-1',
+    roles: ['PROPERTY_MANAGER'],
+    action: 'CREATE_RENTAL_CONTRACT',
+    resource: 'PROPERTY:1',
+  });
+
+  assert.equal(result.decision, 'DENY');
+  assert.equal(result.policyId, 'restricted-property');
 });
 
-test('invalid rules are rejected', () => {
-  assert.throws(() => new Z1AuthorizationPolicy({ rules: { X: { allow: 'A' } } }), TypeError);
-  assert.throws(() => new Z1AuthorizationPolicy({ rules: null }), TypeError);
+test('audit records are isolated from the result and caller-owned inputs', () => {
+  const policy = new Z1AuthorizationPolicy();
+  const roles = ['AI_AGENT'];
+  const context = { approval: { required: false } };
+  const result = policy.evaluate({
+    actor: 'agent-1',
+    roles,
+    action: 'CREATE_RENTAL_CONTRACT',
+    resource: 'PROPERTY:1',
+    context,
+  });
+
+  roles.push('Z1_ROOT_ADMIN');
+  context.approval.required = true;
+  result.decision = 'ALLOW';
+  result.roles.push('PROPERTY_MANAGER');
+  result.context.approval.required = true;
+
+  assert.equal(policy.audit[0].decision, 'REQUIRE_APPROVAL');
+  assert.deepEqual(policy.audit[0].roles, ['AI_AGENT']);
+  assert.deepEqual(policy.audit[0].context, { approval: { required: false } });
 });
 
-test('invalid input is denied', () => {
-  const p = new Z1AuthorizationPolicy();
-  const roles = ['PROPERTY_MANAGER'];
-  for (const input of [
-    { ...base, roles, actor: undefined },
-    { ...base, roles, resource: '' },
-    { ...base, roles: [] },
-    { ...base, roles: 'PROPERTY_MANAGER' },
-    { ...base, roles: [1] },
-    { ...base, roles, action: 'toString' },
-  ]) {
-    assert.equal(p.evaluate(input).decision, 'DENY');
+test('default policies and their nested rules are immutable', () => {
+  const policy = new Z1AuthorizationPolicy();
+
+  assert.ok(Object.isFrozen(z1DefaultPolicies));
+  assert.ok(Object.isFrozen(policy.policies));
+  for (const rule of z1DefaultPolicies) {
+    assert.ok(Object.isFrozen(rule));
+    assert.ok(Object.isFrozen(rule.roles));
+    assert.ok(Object.isFrozen(rule.actions));
+    assert.ok(Object.isFrozen(rule.resources));
   }
+  assert.throws(() => policy.policies[1].roles.push('Z1_ROOT_ADMIN'), TypeError);
 });

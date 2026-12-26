@@ -69,15 +69,14 @@ function resolveDocumentPath(relativePath) {
 function validateAssetDocument(relativePath, expectedAssetId) {
   return new Promise((resolve) => {
     let target;
-    try { target = resolveDocumentPath(relativePath); } catch (error) { resolve({ validation_status: "INVALID_ASSET_DOCUMENT", error: String(error) }); return; }
+    try { target = resolveDocumentPath(relativePath); } catch { resolve({ validation_status: "INVALID_ASSET_DOCUMENT", error: "Asset document path is invalid." }); return; }
     const args = ["-m", "modules.gitta_asset_validation", target];
     if (expectedAssetId) args.push("--expected-asset-id", expectedAssetId);
     const child = spawn("python", args, { env: process.env });
-    let output = ""; let errorOutput = "";
+    let output = "";
     child.stdout.on("data", (chunk) => { output += chunk.toString(); });
-    child.stderr.on("data", (chunk) => { errorOutput += chunk.toString(); });
-    child.on("close", (code) => { try { resolve({ ...JSON.parse(output), exit_code: code }); } catch { resolve({ validation_status: "EXTRACTION_FAILED", exit_code: code, error: errorOutput || "asset validator returned invalid JSON" }); } });
-    child.on("error", (error) => resolve({ validation_status: "EXTRACTION_FAILED", error: String(error) }));
+    child.on("close", (code) => { try { resolve({ ...JSON.parse(output), exit_code: code }); } catch { resolve({ validation_status: "EXTRACTION_FAILED", exit_code: code, error: "Asset document extraction failed." }); } });
+    child.on("error", () => resolve({ validation_status: "EXTRACTION_FAILED", error: "Asset validator could not be started." }));
   });
 }
 
@@ -102,12 +101,18 @@ const server = http.createServer(async (req, res) => {
       const body = await readJson(req);
       authorize({ principal: body.principal, recipientId: body.recipientId });
       return json(res, 200, sealMessage({ senderId: body.principal.id, recipientId: body.recipientId, body: body.message, classification: body.classification }));
-    } catch (error) { return json(res, 403, { error: "gateway_denied", detail: String(error.message ?? error) }); }
+    } catch (error) {
+      console.error("[Z1] diplomatic-family seal failed:", error.message);
+      return json(res, 403, { error: "gateway_denied" });
+    }
   }
   if (req.method === "POST" && url.pathname === "/api/z1/diplomatic-family/open") {
     if (!requireAdmin(req, res)) return;
     try { const body = await readJson(req); return json(res, 200, { message: openMessage(body.envelope) }); }
-    catch (error) { return json(res, 400, { error: "invalid_envelope", detail: String(error.message ?? error) }); }
+    catch (error) {
+      console.error("[Z1] diplomatic-family open failed:", error.message);
+      return json(res, 400, { error: "invalid_envelope" });
+    }
   }
   if (req.method === "POST" && url.pathname === "/api/z1/asset-validation") {
     if (!requireAdmin(req, res)) return;
@@ -116,7 +121,10 @@ const server = http.createServer(async (req, res) => {
       if (typeof body.path !== "string" || !body.path.trim()) return json(res, 400, { error: "path_required" });
       const result = await validateAssetDocument(body.path, typeof body.expectedAssetId === "string" ? body.expectedAssetId : undefined);
       return json(res, result.validation_status === "EXTRACTION_FAILED" ? 422 : 200, result);
-    } catch (error) { return json(res, 400, { error: "invalid_request", detail: String(error) }); }
+    } catch (error) {
+      console.error("[Z1] asset validation request failed:", error.message);
+      return json(res, 400, { error: "invalid_request" });
+    }
   }
   return json(res, 404, { error: "not_found" });
 });

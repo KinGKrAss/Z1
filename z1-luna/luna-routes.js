@@ -1,11 +1,16 @@
 require('dotenv').config();
 const express = require('express');
 const fs = require('node:fs/promises');
+const { readFileSync } = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
 const apiBase = 'https://api.liveavatar.com/v1';
 const defaultStorePath = path.join(os.homedir(), '.local', 'share', 'z1-luna', 'sessions.json');
+const dashboardHtml = readFileSync(path.join(__dirname, 'luna.html'), 'utf8');
+const rateLimitWindowMs = 60_000;
+const maxRequestsPerWindow = 120;
+const maxRateLimitClients = 4096;
 
 async function requestLiveAvatar(endpoint, options) {
   const controller = new AbortController();
@@ -35,9 +40,36 @@ function createApp({
 } = {}) {
   const app = express();
   let writeQueue = Promise.resolve();
+  const rateLimitClients = new Map();
+  let requestCount = 0;
 
   app.use(express.json({ limit: '16kb' }));
-  app.use(express.static(__dirname));
+  app.use((req, res, next) => {
+    const now = Date.now();
+    if (++requestCount % 100 === 0) {
+      for (const [client, bucket] of rateLimitClients) {
+        if (bucket.resetAt <= now) rateLimitClients.delete(client);
+      }
+    }
+
+    const client = req.ip || req.socket.remoteAddress || 'unknown';
+    let bucket = rateLimitClients.get(client);
+    if (!bucket || bucket.resetAt <= now) {
+      if (rateLimitClients.size >= maxRateLimitClients) {
+        res.set('Retry-After', String(Math.ceil(rateLimitWindowMs / 1000)));
+        return res.status(429).json({ error: 'too_many_requests' });
+      }
+      bucket = { count: 0, resetAt: now + rateLimitWindowMs };
+      rateLimitClients.set(client, bucket);
+    }
+    if (bucket.count >= maxRequestsPerWindow) {
+      res.set('Retry-After', String(Math.ceil((bucket.resetAt - now) / 1000)));
+      return res.status(429).json({ error: 'too_many_requests' });
+    }
+    bucket.count += 1;
+    next();
+  });
+  app.use('/assets', express.static(path.join(__dirname, 'assets'), { dotfiles: 'deny', index: false }));
 
   async function readSessions() {
     try {
@@ -192,7 +224,7 @@ function createApp({
     }
   });
 
-  app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'luna.html')));
+  app.get('/', (_req, res) => res.type('html').send(dashboardHtml));
   return app;
 }
 
