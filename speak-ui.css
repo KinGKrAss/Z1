@@ -13,3 +13,18 @@ textarea,select,input{width:100%;background:#0f0f12;border:1px solid var(--line)
 .audit-items{list-style:none;margin:0;padding:0;max-height:430px;overflow:auto}.audit-items li{display:flex;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.audit-items li time{font:11px ui-monospace,monospace;color:var(--muted);white-space:nowrap;padding-top:4px}.audit-items li div{display:flex;flex-direction:column}.audit-items li strong{font:600 12px/1.5 ui-monospace,monospace;color:var(--fg)}.audit-items li span{font-size:12px;color:var(--muted)}.audit-items .empty{color:var(--muted);font-size:13px}.policyline{border-top:1px solid var(--line);margin-top:20px;padding-top:20px;color:var(--muted);font:12px ui-monospace,monospace}.dot{display:inline-block;background:var(--ok);width:7px;height:7px;border-radius:99px;margin-right:5px}
 footer{color:var(--muted);font-size:12px;padding:28px 0;text-align:center}
 @media(max-width:760px){.layout{grid-template-columns:1fr}.hero{padding:30px 0 20px}.fields{grid-template-columns:1fr}.smallmark{display:none}.actions{flex-wrap:wrap}.actions button{width:100%}}
+
+.avatar-stage{position:relative;display:grid;place-items:center;overflow:hidden;isolation:isolate;min-height:180px;aspect-ratio:4/3;max-height:420px;margin:14px 0;background:radial-gradient(ellipse,#38313a,#111216 75%);border-radius:16px;border:1px solid var(--line)}
+.avatar-stage img,.avatar-stage video{position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
+.avatar-stage [hidden]{display:none}
+.avatar-symbol{font-size:clamp(54px,13vw,96px)}
+.avatar-state{position:absolute;bottom:10px;left:10px;background:#111216dd;padding:5px 12px;border-radius:20px;z-index:2}
+.avatar-stage.talking{box-shadow:0 0 24px #e7c16a66}
+.avatar-stage.talking img{animation:avatar-presence 3s ease-in-out infinite}
+@keyframes avatar-presence{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+.media-controls{margin:0 0 20px}.media-controls p{margin:6px 0}.media-controls button{border:0;padding:9px 0}
+.memory-panel{margin-top:18px}
+.memory-panel form label{margin-top:12px}
+.memory-panel li{overflow-wrap:anywhere;margin:12px 0}
+.memory-panel li p{margin:4px 0}
+@media(prefers-reduced-motion:reduce){.avatar-stage.talking img{animation:none}}

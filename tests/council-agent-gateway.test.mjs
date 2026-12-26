@@ -19,7 +19,9 @@ test("Council model call is allowlisted, audited before dispatch, and has no too
     }
   });
   assert.deepEqual(events, ["approved","completed"]);
-  assert.equal(requestBody.instructions, COUNCIL_SYSTEM_INSTRUCTION);
+  assert.ok(requestBody.instructions.startsWith(COUNCIL_SYSTEM_INSTRUCTION));
+  assert.match(requestBody.instructions, /SOUL.md — Zoë Löwenherz/);
+  assert.doesNotMatch(requestBody.instructions, /Private MEMORY.md/);
   assert.equal(requestBody.store, false);
   assert.equal("tools" in requestBody, false);
   assert.equal(result.text, "A concise summary.");
@@ -31,4 +33,14 @@ test("invalid roles are rejected before provider dispatch", async () => {
     provider:"openai", model:"test-model", roleId:"z1-core", taskType:"summary", content:"x"
   }, { env, audit:async()=>{}, fetchImpl:async()=>{ called=true; } }), { code:"council_task_not_allowed" });
   assert.equal(called, false);
+});
+
+
+
+test("Andere Council-Rollen bleiben unverändert", async () => {
+  let body;
+  await invokeCouncilModel({provider:"openai",model:"test-model",roleId:"finyra",taskType:"summary",content:"Test"}, {
+    env, audit:async()=>{}, fetchImpl:async(_url,init)=>{body=JSON.parse(init.body);return {ok:true,json:async()=>({output_text:"Test"})};}
+  });
+  assert.equal(body.instructions,COUNCIL_SYSTEM_INSTRUCTION);
 });

@@ -13,3 +13,9 @@ coverage/
 z1_import_ready.json
 data/windpark-accounting.json
 z1-sicherungen/
+
+# Private persona memory and local agent state (never commit)
+MEMORY.md
+Loewenherz-MEMORY.md
+data/z1_collective_memory.json
+data/z1_agents.json

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#111114" />
-  <title>Z1 Command Center · Zoë Speak</title>
+  <title>Z1 Command Center · Haus Löwenherz Speak</title>
   <link rel="stylesheet" href="/speak-ui.css" />
 </head>
 <body>
@@ -16,18 +16,34 @@
     </header>
     <section class="hero">
       <p class="eyebrow">Z1 COMMAND CENTER / HUMANITÄRE KOMMUNIKATION</p>
-      <h1>Zoë <em>Speak</em></h1>
+      <h1><span id="avatar-name">Zoë</span> <em>Speak</em></h1>
+      <p id="avatar-character"></p>
       <p>Texte auf deinem Gerät vorlesen lassen. Mit lokaler Prüfung nach den Z1-Friedensgrundsätzen und transparenten Ereignissen.</p>
       <div class="chips"><span>● Web Speech API</span><span>Z1-PEACE-001</span><span>DE / EN</span></div>
     </section>
     <div class="layout">
       <section class="panel composer" aria-labelledby="composer-title">
         <div class="panelhead"><h2 id="composer-title">Sprachausgabe</h2><span class="tag">BROWSER-MODUS</span></div>
+        <label for="avatar-choice">Charakter aus Haus Löwenherz</label>
+        <select id="avatar-choice"><option value="zoe">Zoë</option><option value="luna">Luna</option><option value="nyx">Nyx</option></select>
+        <section class="avatar-stage" id="avatar-stage" aria-label="Lokale Avatar-Vorschau">
+          <div class="avatar-symbol" id="avatar-symbol" aria-hidden="true">🦁</div>
+          <img id="avatar-image" alt="Lokales Charakterbild" hidden />
+          <video id="avatar-video" muted playsinline loop preload="metadata" hidden></video>
+          <span id="avatar-state" class="avatar-state" aria-live="polite">Bereit</span>
+        </section>
+        <div class="media-controls">
+          <label for="avatar-file">Privates Avatarbild oder Video auswählen</label>
+          <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" />
+          <button type="button" class="textbutton" id="avatar-remove">Medium entfernen</button>
+          <p class="disclaimer">Nur diese Sitzung; kein Upload. Videos laufen stumm während der Sprachausgabe, ohne echte Lippensynchronisation.</p>
+          <p id="avatar-media-status" role="status" aria-live="polite"></p>
+        </div>
         <label for="speak-text">Text zum Vorlesen</label>
         <textarea id="speak-text" maxlength="1000" rows="7" placeholder="Hallo, ich bin Zoë. Unsere Technologie soll Menschen helfen und friedliche Verständigung fördern."></textarea>
         <p class="inputhelp"><span>Maximal 1.000 Zeichen</span><span id="char-count">0 / 1000</span></p>
         <div class="fields">
-          <div><label for="voice-locale">Sprache</label><select id="voice-locale"><option value="de-DE">Deutsch (Zoë Standard)</option><option value="en-US">English (US)</option></select></div>
+          <div><label for="voice-locale">Sprache</label><select id="voice-locale"><option value="de-DE">Deutsch</option><option value="en-US">English (US)</option></select></div>
           <div><label for="scope">Humanitärer Zweck</label>
             <select id="scope">
               <option value="education">Bildung</option>
@@ -57,7 +73,20 @@
         <div class="policyline"><span class="dot"></span> Z1-PEACE-001 · Lokale Vorprüfung</div>
       </aside>
     </div>
-    <footer>Zoë Speak · Z1-SPEAK-001 · Keine Verbindung zu Meta AI oder Meta-Konten.</footer>
+    <section class="panel memory-panel" aria-labelledby="memory-title">
+      <h2 id="memory-title">Memorychor · lesende Suche</h2>
+      <p class="disclaimer">Nur explizit geteilte Erinnerungen des konfigurierten Eigentümers. Keine automatische Sprachausgabe oder Weitergabe an KI-Dienste.</p>
+      <form id="avatar-memory-form">
+        <label for="avatar-memory-key">Separater Leseschlüssel</label>
+        <input id="avatar-memory-key" type="password" autocomplete="off" required />
+        <label for="avatar-memory-query">Suchbegriff</label>
+        <input id="avatar-memory-query" type="search" minlength="2" maxlength="200" required />
+        <div class="actions"><button type="submit" class="primary">Erinnerungen suchen</button><button type="button" class="secondary" id="avatar-memory-clear">Leeren</button></div>
+      </form>
+      <p id="avatar-memory-status" role="status" aria-live="polite"></p>
+      <ul id="avatar-memory-results"></ul>
+    </section>
+    <footer>Haus Löwenherz Speak · Z1-SPEAK-001 · Keine Verbindung zu Meta AI oder Meta-Konten.</footer>
   </main>
   <script type="module" src="/speak-ui.js"></script>
 </body>

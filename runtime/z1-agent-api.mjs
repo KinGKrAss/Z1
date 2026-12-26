@@ -1,5 +1,6 @@
 /** Authenticated routes for durable autonomous Council tasks. */
 import { timingSafeEqual } from "node:crypto";
+import { handleAvatarMemoryApi } from "./z1-avatar-memory-api.mjs";
 import { mkdir, appendFile } from "node:fs/promises";
 import path from "node:path";
 import { AutonomousCouncilRuntime } from "./autonomous-council-runtime.mjs";
@@ -48,6 +49,7 @@ export async function startAgentRuntime() {
 }
 
 export async function handleZ1AgentApi(req, res, url, { readJson, json }) {
+  if (await handleAvatarMemoryApi(req,res,url,{readJson,json,ownerId:ownerId(),token:process.env.Z1_AVATAR_MEMORY_TOKEN,privateMemoryPath:process.env.Z1_PERSONA_MEMORY_PATH,excludedTokens:[process.env.Z1_MODEL_GATEWAY_TOKEN,process.env.Z1_SPEAK_API_KEY,process.env.Z1_ADMIN_TOKEN,process.env.Z1_WINDPARK_API_TOKEN],getStore:async()=>{await getRuntime();return memoryStore;}})) return true;
   const pathname = url.pathname;
   const isAgentRoute = pathname.startsWith("/api/z1/agents");
   const isMemoryRoute = pathname.startsWith("/api/z1/memory");
