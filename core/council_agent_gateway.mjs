@@ -5,6 +5,7 @@
 import { createHash } from "node:crypto";
 import { buildGovernedProviderRequest, ModelPolicyError } from "./model_policy_gateway.mjs";
 import { getCouncilRole } from "./council_33.mjs";
+import { readPersonaSoul } from "./loewenherz-personas.mjs";
 
 export const COUNCIL_AGENT_POLICY = "Z1-COUNCIL-AGENTS-001";
 export const COUNCIL_TASK_TYPES = Object.freeze([
@@ -82,7 +83,7 @@ export async function invokeCouncilModel(
   try {
     request = withInstruction(
       buildGovernedProviderRequest({ provider, model, content }, env),
-      COUNCIL_SYSTEM_INSTRUCTION
+      [COUNCIL_SYSTEM_INSTRUCTION, readPersonaSoul(role.id)].filter(Boolean).join("\n\n")
     );
   } catch (error) {
     await audit({ ...stamp, outcome:"denied", reason:error.code || "invalid_request" });
@@ -110,3 +111,4 @@ export async function invokeCouncilModel(
     throw new ModelPolicyError("provider_unavailable", 502);
   }
 }
+

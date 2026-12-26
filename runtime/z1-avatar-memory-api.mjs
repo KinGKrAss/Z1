@@ -1,3 +1,4 @@
+import { readPersonaSoul, searchPrivatePersonaMemory } from "../core/loewenherz-personas.mjs";
 import { timingSafeEqual } from "node:crypto";
 const ROUTE="/api/z1/avatar/memory-search";
 const CHARACTERS=new Set(["zoe","luna","nyx"]);
@@ -7,7 +8,7 @@ function accepts(header,token){
   return a.length===b.length&&timingSafeEqual(a,b);
 }
 /** Only the dedicated token may read shared, owner-scoped excerpts. No writes or agent execution. */
-export async function handleAvatarMemoryApi(req,res,url,{readJson,json,getStore,ownerId,token,excludedTokens=[]}){
+export async function handleAvatarMemoryApi(req,res,url,{readJson,json,getStore,ownerId,token,excludedTokens=[],privateMemoryPath}){
   if(url.pathname!==ROUTE)return false;
   res.setHeader("Cache-Control","no-store");
   const reply=(status,body)=>{json(res,status,body);return true;};
@@ -22,6 +23,7 @@ export async function handleAvatarMemoryApi(req,res,url,{readJson,json,getStore,
   try{
     const store=await getStore();
     const items=store.search({ownerId,query:body.query.trim(),limit:5});
-    return reply(200,{characterId:body.characterId,results:items.map(item=>({id:item.id,title:item.title,sourceReference:item.sourceReference,excerpt:item.content.slice(0,1000),createdAt:item.createdAt}))});
+    const privateResults=await searchPrivatePersonaMemory({filePath:privateMemoryPath,characterId:body.characterId,query:body.query.trim()});
+    return reply(200,{characterId:body.characterId,soul:readPersonaSoul(body.characterId),results:[...privateResults,...items.map(item=>({id:item.id,title:item.title,sourceReference:item.sourceReference,excerpt:item.content.slice(0,1000),createdAt:item.createdAt}))].slice(0,5)});
   }catch{return reply(503,{error:"avatar_memory_unavailable"});}
 }

@@ -21,6 +21,10 @@ export function bindAvatarMemorySearch({form,key,query,status,results,clear,getC
       if(!response.ok){status.textContent=response.status===401?"Leseschlüssel nicht akzeptiert.":response.status===503?"Memorychor-Suche nicht eingerichtet.":"Suche nicht verfügbar.";return;}
       const data=await response.json(); if(controller!==request)return;
       if(!Array.isArray(data.results))throw Error("invalid_response");
+      if(typeof data.soul==="string"){
+        const li=document.createElement("li"), details=document.createElement("details"), summary=document.createElement("summary"), profile=document.createElement("pre");
+        summary.textContent="SOUL.md – Persönlichkeit"; profile.textContent=data.soul; profile.style.whiteSpace="pre-wrap"; details.append(summary,profile); li.append(details); results.append(li);
+      }
       for(const row of data.results){
         const li=document.createElement("li"),title=document.createElement("strong"),excerpt=document.createElement("p"),source=document.createElement("small");
         title.textContent=row.title; excerpt.textContent=row.excerpt; source.textContent="Quelle: "+row.sourceReference;

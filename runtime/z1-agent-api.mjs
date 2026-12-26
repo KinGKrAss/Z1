@@ -49,7 +49,7 @@ export async function startAgentRuntime() {
 }
 
 export async function handleZ1AgentApi(req, res, url, { readJson, json }) {
-  if (await handleAvatarMemoryApi(req,res,url,{readJson,json,ownerId:ownerId(),token:process.env.Z1_AVATAR_MEMORY_TOKEN,excludedTokens:[process.env.Z1_MODEL_GATEWAY_TOKEN,process.env.Z1_SPEAK_API_KEY,process.env.Z1_ADMIN_TOKEN,process.env.Z1_WINDPARK_API_TOKEN],getStore:async()=>{await getRuntime();return memoryStore;}})) return true;
+  if (await handleAvatarMemoryApi(req,res,url,{readJson,json,ownerId:ownerId(),token:process.env.Z1_AVATAR_MEMORY_TOKEN,privateMemoryPath:process.env.Z1_PERSONA_MEMORY_PATH,excludedTokens:[process.env.Z1_MODEL_GATEWAY_TOKEN,process.env.Z1_SPEAK_API_KEY,process.env.Z1_ADMIN_TOKEN,process.env.Z1_WINDPARK_API_TOKEN],getStore:async()=>{await getRuntime();return memoryStore;}})) return true;
   const pathname = url.pathname;
   const isAgentRoute = pathname.startsWith("/api/z1/agents");
   const isMemoryRoute = pathname.startsWith("/api/z1/memory");
