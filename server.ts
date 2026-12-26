@@ -34,6 +34,27 @@ async function proxyWindparkRequest(req: express.Request, res: express.Response)
   }
 }
 
+// Fixed read-only avatar search route. No credentials or response are cached.
+app.post("/api/z1/avatar/memory-search", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const peer = req.socket.remoteAddress;
+  if (!req.secure && !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(peer || "")) {
+    res.status(403).json({ error: "avatar_memory_secure_transport_required" }); return;
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const upstream = await fetch(`${z1ApiBaseUrl}/api/z1/avatar/memory-search`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "authorization": req.headers.authorization || "" },
+      body: JSON.stringify(req.body ?? {}),
+      redirect: "error", signal: controller.signal,
+    });
+    res.status(upstream.status).type("application/json").send(await upstream.text());
+  } catch {
+    res.status(502).json({ error: "avatar_memory_unavailable" });
+  } finally { clearTimeout(timeout); }
+});
 app.all("/api/z1/windparks", proxyWindparkRequest);
 app.all("/api/z1/windparks/*", proxyWindparkRequest);
 app.get("/api/z1/dashboard-health", async (_req, res) => {
