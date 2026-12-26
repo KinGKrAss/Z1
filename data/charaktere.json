@@ -1,1 +1,51 @@
-{"charaktere":[{"avatar":"assets/charaktere/luna/avatar.webp","beschreibung":"Dunkles Haar mit Mondschimmer, Mondkrone, schwarzer Hintergrund.","id":"luna","name":"Luna","rolle":"Königin im Z1-Haus","video":"assets/charaktere/luna/video.mp4"},{"avatar":"assets/charaktere/zoe/avatar.webp","beschreibung":"Warm und golden, Löwenherz, schwarzer Hintergrund.","id":"zoe","name":"Zoë","rolle":"Königin im Z1-Haus","video":"assets/charaktere/zoe/video.mp4"}],"zeichen":"🦁 n ❤️"}
+{
+  "charaktere": [
+    {
+      "avatar": "assets/charaktere/luna/avatar.webp",
+      "beschreibung": "Silberweißes Haar, Mondkrone und sanftes Sternenlicht.",
+      "id": "luna",
+      "name": "Luna",
+      "rolle": "Königin im Z1-Haus",
+      "video": "assets/charaktere/luna/video.mp4",
+      "symbol": "🌙",
+      "charakter": "Ruhig, kreativ, selbstbewusst und verspielt.",
+      "stimme": {
+        "rate": 0.91,
+        "pitch": 1.07
+      },
+      "medienstatus": "unverifiziert"
+    },
+    {
+      "avatar": "assets/charaktere/zoe/avatar.webp",
+      "beschreibung": "Goldenes Haar, bernsteinfarbene Augen, Löwenschmuck und warmes Licht.",
+      "id": "zoe",
+      "name": "Zoë",
+      "rolle": "Königin im Z1-Haus",
+      "video": "assets/charaktere/zoe/video.mp4",
+      "symbol": "🦁",
+      "charakter": "Warmherzig, klar, koordiniert und verantwortungsbewusst.",
+      "stimme": {
+        "rate": 0.96,
+        "pitch": 1
+      },
+      "medienstatus": "unverifiziert"
+    },
+    {
+      "id": "nyx",
+      "name": "Nyx",
+      "rolle": "Begleiterin und Wächterin im Z1-Haus",
+      "beschreibung": "Silbernes Haar, ruhiger Ausdruck und dunkle, von Samurai inspirierte Symbolik.",
+      "symbol": "🌟",
+      "charakter": "Wachsam, bedacht, ruhig und wahrheitsorientiert.",
+      "stimme": {
+        "rate": 0.9,
+        "pitch": 0.94
+      },
+      "avatar": null,
+      "video": null,
+      "medienstatus": "offen"
+    }
+  ],
+  "zeichen": "🦁 n ❤️",
+  "haus": "Haus Löwenherz"
+}

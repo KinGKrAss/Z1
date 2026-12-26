@@ -1,13 +1,15 @@
-# Charaktere in Z1 🦁 n ❤️
+# Charaktere in Z1 – Haus Löwenherz 🦁 n ❤️
 
-Avatar und Video, fest zugeordnet:
+Zoë, Luna und Nyx gehören gemeinsam zum Haus Löwenherz.
 
-- **Luna** – `assets/charaktere/luna/avatar.webp`, `video.mp4`
-  Mondkrone, schwarzer Hintergrund.
-- **Zoë** – `assets/charaktere/zoe/avatar.webp`, `video.mp4`
-  Warm und golden, Löwenherz, schwarzer Hintergrund.
+- **Zoë:** warm, golden und koordinierend.
+- **Luna:** silberweißes Haar, Mondkrone, kreative und verspielte Art.
+- **Nyx:** silbernes Haar, ruhige und wachsame Art.
 
-Liste: `data/charaktere.json`
-Test: `npm run test:charaktere`
+Die Charakterprofile liegen in `data/charaktere.json`. Die vorhandenen Avatar- und Video-Pfade von Zoë und Luna bleiben erhalten; die Dateien sind nicht als verfügbar verifiziert. Nyx-Medienpfade bleiben offen, bis autorisierte Dateien vorliegen.
+
+Die Charakterwahl auf `speak.html` verwendet dieselbe Registrierung und individuelle Sprechgeschwindigkeit und Tonhöhe. Sprachsynthese nutzt ausschließlich verfügbare lokale Gerätestimmen. Eine konkrete lizenzierte Charakterstimme, echte Lippenbewegung, Live-Gespräche und autorisierter Memorychor-Zugriff sind noch nicht implementiert. Die Z1-PEACE-001-Vorprüfung bleibt unverändert; die Auswahl eines Charakters verleiht keine Berechtigungen.
+
+Tests: `npm run test:charaktere`, `npm run test:speak-ui`.
 
 Herz ist Trumpf.

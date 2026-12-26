@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#111114" />
-  <title>Z1 Command Center · Zoë Speak</title>
+  <title>Z1 Command Center · Haus Löwenherz Speak</title>
   <link rel="stylesheet" href="/speak-ui.css" />
 </head>
 <body>
@@ -16,18 +16,21 @@
     </header>
     <section class="hero">
       <p class="eyebrow">Z1 COMMAND CENTER / HUMANITÄRE KOMMUNIKATION</p>
-      <h1>Zoë <em>Speak</em></h1>
+      <h1><span id="avatar-name">Zoë</span> <em>Speak</em></h1>
+      <p id="avatar-character"></p>
       <p>Texte auf deinem Gerät vorlesen lassen. Mit lokaler Prüfung nach den Z1-Friedensgrundsätzen und transparenten Ereignissen.</p>
       <div class="chips"><span>● Web Speech API</span><span>Z1-PEACE-001</span><span>DE / EN</span></div>
     </section>
     <div class="layout">
       <section class="panel composer" aria-labelledby="composer-title">
         <div class="panelhead"><h2 id="composer-title">Sprachausgabe</h2><span class="tag">BROWSER-MODUS</span></div>
+        <label for="avatar-choice">Charakter aus Haus Löwenherz</label>
+        <select id="avatar-choice"><option value="zoe">Zoë</option><option value="luna">Luna</option><option value="nyx">Nyx</option></select>
         <label for="speak-text">Text zum Vorlesen</label>
         <textarea id="speak-text" maxlength="1000" rows="7" placeholder="Hallo, ich bin Zoë. Unsere Technologie soll Menschen helfen und friedliche Verständigung fördern."></textarea>
         <p class="inputhelp"><span>Maximal 1.000 Zeichen</span><span id="char-count">0 / 1000</span></p>
         <div class="fields">
-          <div><label for="voice-locale">Sprache</label><select id="voice-locale"><option value="de-DE">Deutsch (Zoë Standard)</option><option value="en-US">English (US)</option></select></div>
+          <div><label for="voice-locale">Sprache</label><select id="voice-locale"><option value="de-DE">Deutsch</option><option value="en-US">English (US)</option></select></div>
           <div><label for="scope">Humanitärer Zweck</label>
             <select id="scope">
               <option value="education">Bildung</option>
@@ -57,7 +60,7 @@
         <div class="policyline"><span class="dot"></span> Z1-PEACE-001 · Lokale Vorprüfung</div>
       </aside>
     </div>
-    <footer>Zoë Speak · Z1-SPEAK-001 · Keine Verbindung zu Meta AI oder Meta-Konten.</footer>
+    <footer>Haus Löwenherz Speak · Z1-SPEAK-001 · Keine Verbindung zu Meta AI oder Meta-Konten.</footer>
   </main>
   <script type="module" src="/speak-ui.js"></script>
 </body>
