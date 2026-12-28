@@ -34,6 +34,23 @@ async function proxyWindparkRequest(req: express.Request, res: express.Response)
   }
 }
 
+// Assistant credentials are user-entered and forwarded only to the configured Z1 API.
+app.all(["/api/z1/assistant/command", "/api/z1/assistant/aliases"], async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!req.secure && !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress || "")) {
+    res.status(403).json({error: "secure_transport_required"}); return;
+  }
+  try {
+    const response = await fetch(z1ApiBaseUrl + req.path, {
+      method: req.method,
+      headers: {"authorization": req.headers.authorization || "", "content-type": "application/json"},
+      ...(req.method === "POST" ? {body: JSON.stringify(req.body ?? {})} : {}),
+      redirect: "error", signal: AbortSignal.timeout(5000),
+    });
+    res.status(response.status).type("application/json").send(await response.text());
+  } catch { res.status(502).json({error: "assistant_api_unavailable"}); }
+});
+
 // Fixed read-only avatar search route. No credentials or response are cached.
 app.post("/api/z1/avatar/memory-search", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");

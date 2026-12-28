@@ -19,3 +19,6 @@ MEMORY.md
 Loewenherz-MEMORY.md
 data/z1_collective_memory.json
 data/z1_agents.json
+
+# Private assistant aliases
+data/z1_assistant_aliases.json*
