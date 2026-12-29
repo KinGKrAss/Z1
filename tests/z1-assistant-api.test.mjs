@@ -40,6 +40,9 @@ test("status, module register and Council are actual bounded data",async t=>{
   assert.equal(status.headers["Cache-Control"],"no-store");
   assert.ok((await request(handle,"command",{text:"Module"})).value.data.modules.includes("electra"));
   assert.equal((await request(handle,"command",{text:"Rat der 33"})).value.data.roles.length,33);
+  const models=(await request(handle,"command",{text:"Modelle"})).value.data.providers;
+  assert.ok(models.some(item=>item.provider==="perplexity"));
+  assert.ok(models.every(item=>item.liveVerified===false));
 });
 test("unknown commands cannot execute and malformed input is refused",async t=>{
   const {handle}=await fixture(t);

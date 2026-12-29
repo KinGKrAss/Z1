@@ -3,7 +3,7 @@
  * fixed official provider origins, no tools, and an audit-before-dispatch rule.
  */
 import { createHash } from "node:crypto";
-import { buildGovernedProviderRequest, ModelPolicyError } from "./model_policy_gateway.mjs";
+import { buildGovernedProviderRequest, extractModelText, ModelPolicyError } from "./model_policy_gateway.mjs";
 import { getCouncilRole } from "./council_33.mjs";
 import { readPersonaSoul } from "./loewenherz-personas.mjs";
 
@@ -25,7 +25,9 @@ export const COUNCIL_SYSTEM_INSTRUCTION = [
 
 function withInstruction(request, systemInstruction) {
   const body = { ...request.body };
-  if (request.url.includes("/v1/responses")) {
+  if (request.url === "https://api.perplexity.ai/v1/agent") {
+    body.instructions = systemInstruction;
+  } else if (request.url.includes("/v1/responses")) {
     body.instructions = systemInstruction;
     body.store = false;
   } else if (request.url.includes("/v1/messages")) {
@@ -39,23 +41,6 @@ function withInstruction(request, systemInstruction) {
     ];
   }
   return { ...request, body };
-}
-
-function extractText(provider, value) {
-  if (provider === "openai") {
-    if (typeof value?.output_text === "string") return value.output_text;
-    return (value?.output || []).flatMap(message => message.content || [])
-      .filter(part => part.type === "output_text").map(part => part.text || "").join("\n");
-  }
-  if (["xai","deepseek","qwen","kimi","zhipu","mistral"].includes(provider)) {
-    const text = value?.choices?.[0]?.message?.content;
-    return typeof text === "string" ? text : "";
-  }
-  if (provider === "cohere") return (value?.message?.content || [])
-    .filter(part => part.type === "text").map(part => part.text || "").join("\n");
-  if (provider === "anthropic") return (value?.content || [])
-    .filter(part => part.type === "text").map(part => part.text || "").join("\n");
-  return (value?.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("\n");
 }
 
 export async function invokeCouncilModel(
@@ -101,7 +86,7 @@ export async function invokeCouncilModel(
       signal:AbortSignal.timeout(30000)
     });
     if (!response.ok) throw new ModelPolicyError("upstream_failed", 502);
-    const text = extractText(provider, await response.json());
+    const text = extractModelText(provider, await response.json());
     if (!text.trim()) throw new ModelPolicyError("empty_model_response", 502);
     await audit({ ...stamp, outcome:"completed" });
     return { role_id:role.id, provider, model, policy:COUNCIL_AGENT_POLICY, text };

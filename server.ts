@@ -35,7 +35,7 @@ async function proxyWindparkRequest(req: express.Request, res: express.Response)
 }
 
 // Assistant credentials are user-entered and forwarded only to the configured Z1 API.
-app.all(["/api/z1/assistant/command", "/api/z1/assistant/aliases"], async (req, res) => {
+app.all(["/api/z1/assistant/command", "/api/z1/assistant/aliases", "/api/z1/ai/ensemble"], async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (!req.secure && !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress || "")) {
     res.status(403).json({error: "secure_transport_required"}); return;
@@ -45,7 +45,7 @@ app.all(["/api/z1/assistant/command", "/api/z1/assistant/aliases"], async (req, 
       method: req.method,
       headers: {"authorization": req.headers.authorization || "", "content-type": "application/json"},
       ...(req.method === "POST" ? {body: JSON.stringify(req.body ?? {})} : {}),
-      redirect: "error", signal: AbortSignal.timeout(5000),
+      redirect: "error", signal: AbortSignal.timeout(req.path === "/api/z1/ai/ensemble" ? 40000 : 5000),
     });
     res.status(response.status).type("application/json").send(await response.text());
   } catch { res.status(502).json({error: "assistant_api_unavailable"}); }

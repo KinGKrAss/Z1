@@ -1,6 +1,7 @@
 import { timingSafeEqual, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
+import { listGovernedProviders } from "../core/model_policy_gateway.mjs";
 import { COUNCIL_33 } from "../core/council_33.mjs";
 import { Z1_MODULES_RESPONSE } from "./z1-ibm-offers-api.mjs";
 
@@ -8,6 +9,7 @@ const commands = Object.freeze({
   status: ["status", "systemstatus", "wie geht es z1", "prüfe z1"],
   modules: ["module", "zeige module", "welche module gibt es"],
   council: ["rat der 33", "zeige den rat", "göttinnen"],
+  models: ["modelle", "modellstatus", "zeige modelle"],
   help: ["hilfe", "was kannst du", "befehle"],
 });
 const normalize = text => text.normalize("NFKC").trim().toLocaleLowerCase("de-DE")
@@ -98,8 +100,13 @@ export function createAssistantHandler({ filePath = process.env.Z1_ASSISTANT_ALI
         case "council":
           data = {roles:COUNCIL_33.map(({id,name,domain})=>({id,name,domain}))};
           reply = "Im Council sind " + data.roles.length + " Fachrollen registriert. Das belegt keine autonomen KI-Läufe."; break;
+        case "models": {
+          const providers=listGovernedProviders().map(({provider,configured})=>({provider,configured,liveVerified:false}));
+          data={providers};
+          reply=providers.map(p=>p.provider+": "+(p.configured?"konfiguriert, nicht live geprüft":"nicht konfiguriert")).join(". "); break;
+        }
         case "help":
-          reply = "Sag Status, zeige Module oder zeige den Rat. Eigene Kurzbefehle kannst du ausdrücklich speichern."; break;
+          reply = "Sag Status, zeige Module, zeige Modelle oder zeige den Rat. Eigene Kurzbefehle kannst du ausdrücklich speichern."; break;
         default:
           reply = "Diesen Befehl kenne ich noch nicht. Sage Hilfe oder lerne einen Kurzbefehl für eine vorhandene Funktion.";
       }

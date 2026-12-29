@@ -1,8 +1,9 @@
 import { useState } from "react";
+import ModelEnsemblePanel from "./ModelEnsemblePanel";
 
 type Alias = {phrase:string;command:string};
 type Reply = {reply?:string;aliases?:Alias[];data?:{roles?:{id:string;name:string;domain:string}[]};error?:string};
-const options = {status:"Systemstatus",modules:"Module",council:"Rat der 33",help:"Hilfe"};
+const options = {status:"Systemstatus",modules:"Module",council:"Rat der 33",models:"Modelle",help:"Hilfe"};
 
 export default function ZoeAssistantPanel() {
   const [token,setToken]=useState("");
@@ -47,5 +48,6 @@ export default function ZoeAssistantPanel() {
     </form>
     <button type="button" disabled={!enabled} onClick={()=>void request("aliases")} className="text-cyan-200 underline disabled:opacity-40">Gespeicherte Kurzbefehle laden</button>
     {aliases.map(alias=><div key={alias.phrase} className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{alias.phrase} → {options[alias.command as keyof typeof options]}</span><button type="button" disabled={!enabled} onClick={()=>void request("aliases",{action:"remove",phrase:alias.phrase,confirmed:true})} className="underline">Entfernen</button></div>)}
+    <ModelEnsemblePanel />
   </section>;
 }

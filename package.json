@@ -15,6 +15,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
+    "test:ensemble": "node --test tests/model-ensemble.test.mjs",
     "test:assistant": "node --test tests/z1-assistant-api.test.mjs",
     "test:core": "python -m unittest discover -s tests -p 'test_*.py'",
     "test:asset": "python -m unittest tests/test_gitta_asset_validation.py",

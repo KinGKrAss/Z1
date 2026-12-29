@@ -28,7 +28,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 private val assistantHttp = OkHttpClient.Builder().followRedirects(false)
-    .followSslRedirects(false).callTimeout(8, TimeUnit.SECONDS).build()
+    .followSslRedirects(false).callTimeout(45, TimeUnit.SECONDS).build()
 
 private suspend fun assistantRequest(base: String, token: String, route: String, body: JSONObject?): JSONObject =
     withContext(Dispatchers.IO) {
@@ -38,7 +38,7 @@ private suspend fun assistantRequest(base: String, token: String, route: String,
             "HTTPS ist für entfernte Server erforderlich."
         }
         require(token.length >= 32) { "Assistenten-Schlüssel fehlt." }
-        val url = root.newBuilder().encodedPath("/api/z1/assistant/" + route).build()
+        val url = root.newBuilder().encodedPath(when(route) { "ensemble" -> "/api/z1/ai/ensemble"; "memory" -> "/api/z1/avatar/memory-search"; else -> "/api/z1/assistant/" + route }).build()
         val builder = Request.Builder().url(url).header("Authorization", "Bearer " + token)
         if (body != null) builder.post(body.toString().toRequestBody("application/json".toMediaType()))
         assistantHttp.newCall(builder.build()).execute().use {
@@ -58,7 +58,7 @@ fun ZoeAssistantDashboard(modifier: Modifier = Modifier) {
     var aliases by remember { mutableStateOf<List<Pair<String,String>>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var ttsReady by remember { mutableStateOf(false) }
-    val commands = mapOf("status" to "Status", "modules" to "Module", "council" to "Rat der 33", "help" to "Hilfe")
+    val commands = mapOf("status" to "Status", "modules" to "Module", "council" to "Rat der 33", "models" to "Modelle", "help" to "Hilfe")
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val tts = remember { TextToSpeech(context.applicationContext) { status -> ttsReady = status == TextToSpeech.SUCCESS } }
@@ -132,6 +132,8 @@ fun ZoeAssistantDashboard(modifier: Modifier = Modifier) {
             request("aliases",JSONObject().put("action","learn").put("phrase",phrase).put("command",command).put("confirmed",true))
         }) {Text("Kurzbefehl verbindlich speichern")}
         OutlinedButton(enabled=enabled,onClick={request("aliases",null)}) {Text("Kurzbefehle laden")}
+        ModelEnsembleControls(baseUrl)
+        MemorySearchControls(baseUrl)
         aliases.forEach { (alias,target) ->
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text(alias + " → " + (commands[target] ?: target),modifier=Modifier.weight(1f))
@@ -141,4 +143,91 @@ fun ZoeAssistantDashboard(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+
+@Composable
+private fun ModelEnsembleControls(baseUrl: String) {
+    var key by remember { mutableStateOf("") }
+    var region by remember { mutableStateOf("") }
+    var confirmed by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var answer by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    HorizontalDivider()
+    Text("KI-Modellvergleich", style=MaterialTheme.typography.titleMedium)
+    Text("Friedensvermittlung: unabhängige Entwürfe. Keine verifizierten Fakten.")
+    OutlinedTextField(key,{key=it;confirmed=false;answer=""},label={Text("Vergleichsschlüssel")},visualTransformation=PasswordVisualTransformation(),enabled=!busy,modifier=Modifier.fillMaxWidth())
+    OutlinedTextField(region,{region=it.take(100);confirmed=false},label={Text("Öffentliche Region")},enabled=!busy,modifier=Modifier.fillMaxWidth())
+    Row {
+        Checkbox(checked=confirmed,onCheckedChange={confirmed=it},enabled=!busy)
+        Text("Öffentliche Region an mehrere Anbieter senden. Es können API-Kosten entstehen.",modifier=Modifier.weight(1f))
+    }
+    Button(enabled=!busy&&confirmed&&key.length>=32&&region.trim().length>=2,onClick={
+        busy=true;confirmed=false;answer=""
+        val address=baseUrl
+        val access=key
+        val body=JSONObject().put("workflow","peace-mediation").put("region",region).put("confirmed",true)
+        scope.launch {
+            try {
+                val result=assistantRequest(address,access,"ensemble",body)
+                val entries=result.getJSONArray("results")
+                answer=result.getInt("responded").toString()+" von "+result.getInt("requested")+" Anbietern haben geantwortet.\n\n"+
+                    (0 until entries.length()).joinToString("\n\n") { i ->
+                        entries.getJSONObject(i).let { item ->
+                            item.getString("provider")+" · "+item.getString("model")+"\n"+
+                            if(item.optString("status")=="responded") item.optString("text") else "Keine bestätigte Antwort."
+                        }
+                    }
+            } catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(e:Exception){answer="Vergleich fehlgeschlagen. Keine automatische Wiederholung."}
+            finally{busy=false}
+        }
+    }) {Text(if(busy) "Vergleiche …" else "Modelle vergleichen")}
+    if(answer.isNotBlank()) Text(answer)
+}
+
+
+@Composable
+private fun MemorySearchControls(baseUrl: String) {
+    var key by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    var character by remember { mutableStateOf("zoe") }
+    var result by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope=rememberCoroutineScope()
+    HorizontalDivider()
+    Text("Privates Gedächtnis",style=MaterialTheme.typography.titleMedium)
+    Text("Nur lesende Suche in freigegebenen Z1-Gedächtniseinträgen. Keine Weitergabe an Online-Modelle.")
+    OutlinedTextField(key,{key=it;result=""},label={Text("Memory-Schlüssel")},visualTransformation=PasswordVisualTransformation(),enabled=!busy,modifier=Modifier.fillMaxWidth())
+    Row {
+        mapOf("zoe" to "Zoë","luna" to "Luna","nyx" to "Nyx").forEach { (id,name) ->
+            Column(Modifier.weight(1f)) {
+                RadioButton(selected=character==id,onClick={character=id;result=""},enabled=!busy)
+                Text(name)
+            }
+        }
+    }
+    OutlinedTextField(query,{query=it.take(200)},label={Text("Suchbegriff")},enabled=!busy,modifier=Modifier.fillMaxWidth())
+    Button(enabled=!busy&&key.length>=32&&query.trim().length>=2,onClick={
+        busy=true;result=""
+        val address=baseUrl
+        val access=key
+        val body=JSONObject().put("characterId",character).put("query",query)
+        scope.launch {
+            try {
+                val response=assistantRequest(address,access,"memory",body)
+                val entries=response.getJSONArray("results")
+                result=if(entries.length()==0) "Keine passenden Einträge gefunden." else
+                    (0 until entries.length()).joinToString("\n\n") { i ->
+                        entries.getJSONObject(i).let { item ->
+                            item.optString("title")+"\n"+item.optString("excerpt")+"\nQuelle: "+item.optString("sourceReference","nicht angegeben")
+                        }
+                    }
+            }catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(e:Exception){result="Gedächtnissuche nicht verfügbar."}
+            finally{busy=false}
+        }
+    }) {Text(if(busy) "Suche …" else "Gedächtnis durchsuchen")}
+    if(result.isNotBlank()) Text(result)
 }
