@@ -18,12 +18,13 @@ const PROVIDERS = Object.freeze({
   zhipu: { key: "ZAI_API_KEY", models: "Z1_ZHIPU_MODELS" },
   mistral: { key: "MISTRAL_API_KEY", models: "Z1_MISTRAL_MODELS" },
   cohere: { key: "COHERE_API_KEY", models: "Z1_COHERE_MODELS" },
-  modelscope: { key: "MODELSCOPE_TOKEN", models: "Z1_MODELSCOPE_MODELS" }
+  modelscope: { key: "MODELSCOPE_TOKEN", models: "Z1_MODELSCOPE_MODELS" },
+  perplexity: { key: "PERPLEXITY_API_KEY", models: "Z1_PERPLEXITY_MODELS" }
 });
 const MODEL_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/;
 const MODELSCOPE_MODEL_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}\/[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
 function validModelId(provider, model) {
-  return typeof model === "string" && (provider === "modelscope"
+  return typeof model === "string" && (["modelscope", "perplexity"].includes(provider)
     ? MODELSCOPE_MODEL_PATTERN.test(model) : MODEL_PATTERN.test(model));
 }
 
@@ -127,6 +128,15 @@ export function buildGovernedProviderRequest({ provider, model, content }, env =
       body: { model, instructions: HUMANITARIAN_SYSTEM_INSTRUCTION, input: prompt, store: false }
     };
   }
+  if (provider === "perplexity") {
+    // Agent API, text-only; no effort preset, no search, sandbox or other tools.
+    return {
+      url: "https://api.perplexity.ai/v1/agent",
+      headers: { ...common, Authorization: "Bearer " + key },
+      body: { model, instructions: HUMANITARIAN_SYSTEM_INSTRUCTION, input: prompt,
+        tools: [], max_output_tokens: 1000, stream: false }
+    };
+  }
   // Pinned, official HTTPS endpoints. No client-supplied base URL or tool definitions.
   const CHAT_ENDPOINTS = Object.freeze({
     deepseek: "https://api.deepseek.com/chat/completions",
@@ -174,8 +184,8 @@ export function buildGovernedProviderRequest({ provider, model, content }, env =
   };
 }
 
-function extractModelText(provider, value) {
-  if (provider === "openai") {
+export function extractModelText(provider, value) {
+  if (provider === "openai" || provider === "perplexity") {
     if (typeof value?.output_text === "string") return value.output_text;
     return (value?.output || []).flatMap((m) => m.content || [])
       .filter((part) => part.type === "output_text").map((part) => part.text || "").join("\n");

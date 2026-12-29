@@ -17,6 +17,8 @@ const env = {
   ZAI_API_KEY: "test-zhipu-secret",
   MISTRAL_API_KEY: "test-mistral-secret",
   COHERE_API_KEY: "test-cohere-secret",
+  PERPLEXITY_API_KEY: "test-perplexity-secret",
+  Z1_PERPLEXITY_MODELS: "openai/gpt-example",
   MODELSCOPE_TOKEN: "test-modelscope-secret",
   Z1_OPENAI_MODELS: "gpt-example-a,gpt-example-b",
   Z1_XAI_MODELS: "grok-example",
@@ -42,12 +44,13 @@ const samples = [
   ["zhipu", "glm-example", "https://api.z.ai/api/paas/v4/chat/completions"],
   ["mistral", "mistral-example", "https://api.mistral.ai/v1/chat/completions"],
   ["cohere", "cohere-example", "https://api.cohere.com/v2/chat"],
+  ["perplexity", "openai/gpt-example", "https://api.perplexity.ai/v1/agent"],
   ["modelscope", "Qwen/Qwen3.5-35B-A3B", "https://api-inference.modelscope.cn/v1/chat/completions"]
 ];
 
 test("provider list contains no secret values", () => {
   const providers = listGovernedProviders(env);
-  assert.equal(providers.length, 11);
+  assert.equal(providers.length, 12);
   assert.ok(providers.every((item) => item.configured && item.policy === "Z1-PEACE-001"));
   assert.deepEqual(providers.find(item => item.provider === "modelscope").capabilities,
     ["text", "image-understanding"]);
@@ -64,7 +67,8 @@ test("all providers receive the same binding policy in their system field", () =
     assert.ok(wire.includes("Wahrheit vor Zustimmung"));
     assert.ok(wire.includes("Menschliche Entscheidungshoheit"));
     assert.ok(wire.includes("Z1-Core"));
-    assert.ok(!wire.includes("tools"));
+    if(provider==="perplexity") assert.deepEqual(req.body.tools,[]);
+    else assert.ok(!wire.includes("tools"));
   }
   assert.ok(HUMANITARIAN_SYSTEM_INSTRUCTION.includes("Mensch"));
   assert.ok(HUMANITARIAN_SYSTEM_INSTRUCTION.includes("Wahrheit vor Zustimmung"));
@@ -115,7 +119,7 @@ test("audit sink failure is fail-closed", async () => {
   assert.equal(requests, 0);
 });
 
-test("all eleven providers return normalized text using mocked network", async () => {
+test("all twelve providers return normalized text using mocked network", async () => {
   const answers = {
     openai: {output: [{content:[{type:"output_text",text:"OpenAI reply"}]}]},
     xai: {choices:[{message:{content:"Grok reply"}}]},
@@ -127,6 +131,7 @@ test("all eleven providers return normalized text using mocked network", async (
     zhipu: {choices:[{message:{content:"GLM reply"}}]},
     mistral: {choices:[{message:{content:"Mistral reply"}}]},
     cohere: {message:{content:[{type:"text",text:"Cohere reply"}]}},
+    perplexity: {output:[{type:"message",content:[{type:"output_text",text:"Perplexity reply"}]}]},
     modelscope: {choices:[{message:{content:"ModelScope reply"}}]}
   };
   for (const [provider, model] of samples) {
@@ -171,14 +176,14 @@ test("missing audit is forbidden", async () => {
 
 test("unconfigured and unknown model IDs remain blocked for new providers", () => {
   for (const [provider, model] of samples) {
-    const unknownModel = provider === "modelscope" ? "unknown/model" : "arbitrary-unknown";
+    const unknownModel = ["modelscope","perplexity"].includes(provider) ? "unknown/model" : "arbitrary-unknown";
     assert.throws(() => buildGovernedProviderRequest({provider,model:unknownModel,content:"help"}, env),
       (err) => err.code === "model_not_allowlisted");
     const withoutKeys = {...env};
     const keyNames = {
       openai:"OPENAI_API_KEY", xai:"XAI_API_KEY", anthropic:"ANTHROPIC_API_KEY",
       gemini:"GEMINI_API_KEY", deepseek:"DEEPSEEK_API_KEY", qwen:"DASHSCOPE_API_KEY",
-      kimi:"MOONSHOT_API_KEY", zhipu:"ZAI_API_KEY", mistral:"MISTRAL_API_KEY",cohere:"COHERE_API_KEY", modelscope:"MODELSCOPE_TOKEN"
+      kimi:"MOONSHOT_API_KEY", zhipu:"ZAI_API_KEY", mistral:"MISTRAL_API_KEY",cohere:"COHERE_API_KEY", modelscope:"MODELSCOPE_TOKEN",perplexity:"PERPLEXITY_API_KEY"
     };
     delete withoutKeys[keyNames[provider]];
     assert.throws(() => buildGovernedProviderRequest({provider,model,content:"help"}, withoutKeys),

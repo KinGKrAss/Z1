@@ -4,12 +4,12 @@ import { evaluateHumanitarianAction } from './humanitarian_policy.mjs';
 
 const identifier = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/;
 const modelscopeModelId = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}\/[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/;
-const validModelId = (provider, model) => provider === 'modelscope'
+const validModelId = (provider, model) => ['modelscope','perplexity'].includes(provider)
   ? typeof model === 'string' && modelscopeModelId.test(model)
   : typeof model === 'string' && identifier.test(model);
 const finiteNonnegative = value => Number.isFinite(value) && value >= 0;
 
-export function selectGovernedModel(trustedAction, env = process.env, now = Date.now()) {
+export function rankGovernedModels(trustedAction, env = process.env, now = Date.now()) {
   if (!evaluateHumanitarianAction(trustedAction).allowed) {
     throw new ModelPolicyError('routing_action_denied', 403);
   }
@@ -44,7 +44,11 @@ export function selectGovernedModel(trustedAction, env = process.env, now = Date
       config.provider === p.provider && config.configured && config.models.includes(p.model)));
   eligible.sort((a, b) => b.quality - a.quality || a.costPerRequest - b.costPerRequest ||
     a.latencyMs - b.latencyMs || compare(a.provider, b.provider) || compare(a.model, b.model));
-  const selected = eligible[0];
+  return eligible;
+}
+
+export function selectGovernedModel(trustedAction, env = process.env, now = Date.now()) {
+  const selected = rankGovernedModels(trustedAction, env, now)[0];
   if (!selected) throw new ModelPolicyError('no_eligible_model', 503);
   return {
     provider: selected.provider, model: selected.model,

@@ -1,4 +1,5 @@
 import http from "node:http";
+import { handleAssistantApi } from "./z1-assistant-api.mjs";
 import { timingSafeEqual } from "node:crypto";
 import { handleSpeakApi } from "./z1-speak-api.mjs";
 import { PEACE_POLICY } from "../core/humanitarian_policy.mjs";
@@ -83,6 +84,7 @@ function validateAssetDocument(relativePath, expectedAssetId) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
+  if (await handleAssistantApi(req, res, url, { json, readJson })) return;
   if (handleIbmOffersApi(req, res, url, { json })) return;
   if (await handleGoBtcPayApi(req, res, url, { json, readJson })) return;
   if (await handleSpeakApi(req, res, url, { json, readJson })) return;

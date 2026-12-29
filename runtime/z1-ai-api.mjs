@@ -5,6 +5,7 @@ import path from "node:path";
 import { invokeGovernedModel, listGovernedProviders, ModelPolicyError, submitGovernedImageGeneration, getGovernedImageGeneration } from "../core/model_policy_gateway.mjs";
 
 import { selectGovernedModel } from "../core/model_router.mjs";
+import { runModelEnsemble } from "../core/model_ensemble.mjs";
 
 const WORKFLOWS = Object.freeze({
   "/api/z1/ai/disaster-brief": {
@@ -46,7 +47,43 @@ async function auditModelPolicy(event) {
   });
 }
 
+// Narrow paid comparison capability; does not grant access to Council or private memory.
+let ensembleInFlight = false;
+async function handleEnsemble(req,res,{readJson,json}) {
+  res.setHeader?.("Cache-Control","no-store");
+  const key=process.env.Z1_ENSEMBLE_TOKEN;
+  if (!key || key.length<32 || [process.env.Z1_MODEL_GATEWAY_TOKEN,process.env.Z1_ADMIN_TOKEN,process.env.Z1_AVATAR_MEMORY_TOKEN,process.env.Z1_ASSISTANT_TOKEN,process.env.Z1_WINDPARK_API_TOKEN,process.env.Z1_SPEAK_API_KEY].includes(key) || process.env.Z1_MODEL_ENSEMBLE_ENABLED!=="true") {
+    json(res,503,{error:"ensemble_not_configured"}); return true;
+  }
+  const supplied=Buffer.from(req.headers.authorization||"");
+  const expected=Buffer.from("Bearer "+key);
+  if (supplied.length!==expected.length || !timingSafeEqual(supplied,expected)) {
+    json(res,401,{error:"unauthorized"}); return true;
+  }
+  if (req.method!=="POST") {json(res,405,{error:"method_not_allowed"});return true;}
+  if (ensembleInFlight) {json(res,429,{error:"ensemble_busy"});return true;}
+  ensembleInFlight=true;
+  try {
+    const body=await readJson(req,8192);
+    if (!body || body.confirmed!==true || typeof body.workflow!=="string" ||
+        !Object.hasOwn(WORKFLOWS,"/api/z1/ai/"+body.workflow) ||
+        typeof body.region!=="string" || body.region.length>100 ||
+        !/^[\p{L}\p{N} .,'()\-]{2,100}$/u.test(body.region.trim()) ||
+        !HAZARDS.has(body.hazard??"other")) {
+      throw new ModelPolicyError("invalid_or_unconfirmed_ensemble_request");
+    }
+    const workflow=WORKFLOWS["/api/z1/ai/"+body.workflow];
+    const result=await runModelEnsemble({action:workflow.action,content:workflow.template(body.region.trim(),body.hazard??"other")},
+      {audit:auditModelPolicy});
+    json(res,result.status==="failed"?502:200,result);
+  } catch(error) {
+    json(res,error instanceof ModelPolicyError?error.status:503,{error:error instanceof ModelPolicyError?error.code:"ensemble_unavailable"});
+  } finally {ensembleInFlight=false;}
+  return true;
+}
+
 export async function handleZ1AiApi(req, res, url, { readJson, json }) {
+  if (url.pathname==="/api/z1/ai/ensemble") return handleEnsemble(req,res,{readJson,json});
   const isProviderList = url.pathname === "/api/z1/ai/providers";
   const isVisionQuestion = url.pathname === "/api/z1/ai/vision-question";
   const isHologram = url.pathname === "/api/z1/ai/hologram";

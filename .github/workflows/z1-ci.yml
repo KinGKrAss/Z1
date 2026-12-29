@@ -44,6 +44,8 @@ jobs:
         run: npm run build
       - name: Test Z1 humanitarian multi-model gateway
         run: node --test tests/humanitarian_policy.test.mjs tests/model_policy_gateway.test.mjs tests/model-router.test.mjs tests/z1-ai-api.test.mjs tests/z1-ai-server.test.mjs tests/council-agent-runtime.test.mjs tests/council-agent-gateway.test.mjs tests/gpen_portrait_adapter.test.mjs
+      - name: Test assistant and bounded model comparison
+        run: npm run test:assistant && npm run test:ensemble
       - name: Build and smoke-test AI container
         run: |
           set -eu

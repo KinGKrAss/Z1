@@ -1,6 +1,9 @@
 package com.kingkrass.z1
 
 import android.os.Bundle
+import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.TextButton
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +31,7 @@ class MainActivity : ComponentActivity() {
 
 @androidx.compose.runtime.Composable
 private fun Z1App(store: ContinuityStore, registry: CouncilRegistry) {
+    var assistant by remember { mutableStateOf(false) }
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -47,10 +51,14 @@ private fun Z1App(store: ContinuityStore, registry: CouncilRegistry) {
                             Text("Council: ${registry.agents.size} Rollen")
                         }
                     }
-                    Text("Windpark-Buchhaltung", style = MaterialTheme.typography.titleMedium)
+                    Row {
+                        TextButton(onClick = { assistant = false }) { Text("Windparks") }
+                        TextButton(onClick = { assistant = true }) { Text("Zoë-Assistent") }
+                    }
                 }
                 HorizontalDivider()
-                WindparkDashboard(modifier = Modifier.weight(1f))
+                if (assistant) ZoeAssistantDashboard(modifier = Modifier.weight(1f))
+                else WindparkDashboard(modifier = Modifier.weight(1f))
             }
         }
     }
