@@ -17,8 +17,13 @@ const allowed = new Set(["Fakten", "Vorlieben", "Verpflichtungen", "Detailakten"
 const tokens = value => new Set(value.normalize("NFKC").toLocaleLowerCase("de-DE").match(/[\p{L}\p{N}]{3,}/gu) || []);
 
 // Nur eine serverseitig konfigurierte, lokale Datei. Keine Modellübertragung.
-export async function searchPrivatePersonaMemory({filePath, characterId, query, limit=5}) {
-  if (!souls.has(characterId) || !filePath) return [];
+export async function searchPrivatePersonaMemory({filePath, nyxFilePath, characterId, query, limit=5}) {
+  // Nyx hat eine separate Datei und fällt niemals auf Zoë/Lunas Datei zurück.
+  if (characterId === "nyx") {
+    if (!nyxFilePath) return [];
+    if (filePath && path.resolve(filePath) === path.resolve(nyxFilePath)) throw Error("memory_paths_must_be_distinct");
+    filePath = nyxFilePath;
+  } else if (!souls.has(characterId) || !filePath) return [];
   if (!path.isAbsolute(filePath)) throw Error("memory_path_not_absolute");
   if (typeof query !== "string" || !Number.isInteger(limit) || limit < 1 || limit > 5) throw Error("invalid_memory_search");
   const file = await open(filePath, "r");
@@ -41,7 +46,7 @@ export async function searchPrivatePersonaMemory({filePath, characterId, query, 
     const excerpt = line.slice(2,1002);
     const match = tokens(excerpt);
     const score = [...terms].filter(term=>match.has(term)).length;
-    if (score) matches.push({id:`private-memory-${index+1}`,title:section,excerpt,sourceReference:"Private MEMORY.md · Zeile "+(index+1),score});
+    if (score) matches.push({id:`private-memory-${index+1}`,title:section,excerpt,sourceReference:(characterId === "nyx" ? "Private Nyx-MEMORY.md" : "Private MEMORY.md")+" · Zeile "+(index+1),score});
   }
   return matches.sort((a,b)=>b.score-a.score).slice(0,limit).map(({score,...item})=>item);
 }

@@ -75,3 +75,40 @@ test("Avatar-API lädt private Erinnerung erst nach Tokenprüfung",async()=>{
     await run("zoe",token);assert.equal(status,200);assert.match(payload.soul,/Zoë/);
   }finally{await fs.rm(dir,{recursive:true,force:true});}
 });
+
+test("Nyx besitzt eine separate private MEMORY ohne Rückfall auf Zoë/Luna",async()=>{
+  const dir=await fs.mkdtemp(path.join(tmpdir(),"z1-nyx-memory-"));
+  try{
+    const shared=path.join(dir,"MEMORY.md"), nyx=path.join(dir,"Nyx-MEMORY.md");
+    await fs.writeFile(shared,"## Fakten\n- Test Windpark gemeinsam.\n",{mode:0o600});
+    await fs.writeFile(nyx,"## Fakten\n- Test Windpark nur Nyx.\n",{mode:0o600});
+    const search=(characterId,nyxFilePath=nyx)=>searchPrivatePersonaMemory({filePath:shared,nyxFilePath,characterId,query:"Windpark"});
+    assert.match((await search("nyx"))[0].excerpt,/nur Nyx/);
+    for(const role of ["zoe","luna"]) assert.match((await search(role))[0].excerpt,/gemeinsam/);
+    assert.deepEqual(await search("nyx",""),[]);
+    await assert.rejects(search("nyx",shared),/memory_paths_must_be_distinct/);
+    await fs.chmod(nyx,0o644);
+    await assert.rejects(search("nyx"),/memory_file_not_private/);
+    assert.match((await search("zoe"))[0].excerpt,/gemeinsam/);
+  }finally{await fs.rm(dir,{recursive:true,force:true});}
+});
+
+test("Nyx API liest getrennte Datei nur mit gültigem Schlüssel", async()=>{
+  const dir=await fs.mkdtemp(path.join(tmpdir(),"z1-nyx-api-"));
+  try{
+    const shared=path.join(dir,"MEMORY.md"),nyx=path.join(dir,"Nyx-MEMORY.md");
+    await fs.writeFile(shared,"## Fakten\n- Test Windpark gemeinsam.\n",{mode:0o600});
+    await fs.writeFile(nyx,"## Fakten\n- Test Windpark nur Nyx.\n",{mode:0o600});
+    let status,payload,calls=0;
+    const token="test-only-token-".repeat(4);
+    const run=(characterId,key,privateNyxMemoryPath=nyx)=>handleAvatarMemoryApi(
+      {method:"POST",headers:{authorization:"Bearer "+key}},{setHeader(){}},{pathname:"/api/z1/avatar/memory-search"},
+      {ownerId:"test-owner",token,privateMemoryPath:shared,privateNyxMemoryPath,readJson:async()=>({characterId,query:"Windpark"}),json:(_r,s,b)=>{status=s;payload=b;},getStore:async()=>{calls++;return {search:({ownerId})=>{assert.equal(ownerId,"test-owner");return [];}};}}
+    );
+    await run("nyx","wrong");assert.equal(status,401);assert.equal(calls,0);
+    await run("nyx",token);assert.equal(status,200);assert.equal(payload.results.length,1);assert.match(payload.results[0].excerpt,/nur Nyx/);
+    await run("luna",token);assert.equal(status,200);assert.match(payload.results[0].excerpt,/gemeinsam/);
+    await run("nyx",token,"");assert.equal(status,200);assert.deepEqual(payload.results,[]);
+    await fs.chmod(nyx,0o644);await run("nyx",token);assert.equal(status,503);assert.deepEqual(payload,{error:"avatar_memory_unavailable"});
+  }finally{await fs.rm(dir,{recursive:true,force:true});}
+});
